@@ -1,0 +1,111 @@
+use serde::{Deserialize, Serialize};
+
+use crate::error::Result;
+use crate::fsutil::{with_lock, write_text_atomic};
+use crate::paths::Home;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    pub version: u32,
+    pub llm: LlmConfig,
+    pub ui: UiConfig,
+    pub repo_defaults: RepoDefaults,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            llm: LlmConfig::default(),
+            ui: UiConfig::default(),
+            repo_defaults: RepoDefaults::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LlmConfig {
+    pub enabled: bool,
+    pub auto_start: bool,
+    pub llama_server_path: String,
+    pub model_path: String,
+    pub port: u16,
+    pub ctx_size: u32,
+    pub gpu_layers: i32,
+    pub threads: u32,
+    pub extra_args: Vec<String>,
+    pub hf_endpoint: String,
+}
+
+impl Default for LlmConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            auto_start: true,
+            // Empty means auto-resolve from the app install directory (`bin/llama/` & `models/`).
+            llama_server_path: String::new(),
+            model_path: String::new(),
+            port: 0,
+            ctx_size: 8192,
+            gpu_layers: 99,
+            threads: 0,
+            extra_args: Vec::new(),
+            hf_endpoint: "https://huggingface.co".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiConfig {
+    pub language: String,
+    pub wall_style: String,
+    pub theme: String,
+}
+
+impl Default for UiConfig {
+    fn default() -> Self {
+        Self {
+            language: "zh-CN".to_string(),
+            wall_style: "bricks".to_string(),
+            theme: "system".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RepoDefaults {
+    pub new_repo_storage: String,
+}
+
+impl Default for RepoDefaults {
+    fn default() -> Self {
+        Self {
+            new_repo_storage: "local".to_string(),
+        }
+    }
+}
+
+impl Config {
+    pub fn load(home: &Home) -> Result<Config> {
+        let path = home.config_path();
+        if !path.exists() {
+            let cfg = Config::default();
+            cfg.save(home)?;
+            return Ok(cfg);
+        }
+        let raw = std::fs::read_to_string(&path)?;
+        let cfg: Config = serde_json::from_str(&raw)?;
+        Ok(cfg)
+    }
+
+    pub fn save(&self, home: &Home) -> Result<()> {
+        with_lock(home, || {
+            let json = serde_json::to_string_pretty(self)?;
+            write_text_atomic(&home.config_path(), &format!("{json}\n"))
+        })
+    }
+}

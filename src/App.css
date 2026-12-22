@@ -1,7 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: Inter, "Microsoft YaHei UI", ui-sans-serif, system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -9,7 +10,25 @@
 }
 
 body {
-  min-width: 320px;
-  min-height: 100vh;
+  min-width: 960px;
+  min-height: 600px;
   margin: 0;
 }
+
+.md-body h1 { font-size: 1.4rem; font-weight: 700; margin: 1rem 0 0.5rem; }
+.md-body h2 { font-size: 1.15rem; font-weight: 600; margin: 1rem 0 0.4rem; border-bottom: 1px solid rgba(148,163,184,0.3); padding-bottom: 0.2rem; }
+.md-body h3 { font-size: 1rem; font-weight: 600; margin: 0.8rem 0 0.3rem; }
+.md-body p { margin: 0.5rem 0; line-height: 1.65; }
+.md-body ul, .md-body ol { margin: 0.4rem 0 0.4rem 1.4rem; }
+.md-body ul { list-style: disc; }
+.md-body ol { list-style: decimal; }
+.md-body li { margin: 0.2rem 0; line-height: 1.55; }
+.md-body blockquote { border-left: 3px solid #60a5fa; padding-left: 0.75rem; margin: 0.6rem 0; opacity: 0.9; }
+.md-body code { background: rgba(148,163,184,0.2); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.88em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.md-body pre { background: rgba(15,23,42,0.92); color: #e2e8f0; padding: 0.75rem 1rem; border-radius: 6px; overflow-x: auto; margin: 0.6rem 0; }
+.md-body pre code { background: transparent; padding: 0; color: inherit; }
+.md-body table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.9em; }
+.md-body th, .md-body td { border: 1px solid rgba(148,163,184,0.35); padding: 0.35rem 0.6rem; text-align: left; }
+.md-body th { background: rgba(148,163,184,0.12); font-weight: 600; }
+.md-body a { color: #2563eb; text-decoration: underline; }
+.dark .md-body a { color: #60a5fa; }

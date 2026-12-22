@@ -1,0 +1,17 @@
+[package]
+name = "contexta-mcp"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "contexta-mcp"
+path = "src/main.rs"
+
+[dependencies]
+contexta-core = { path = "../contexta-core" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true

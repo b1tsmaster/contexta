@@ -1,0 +1,70 @@
+name: Build and Release Contexta
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - name: Build contexta-mcp sidecar
+        shell: pwsh
+        run: ./scripts/build-mcp.ps1
+
+      - name: Configure updater artifacts (when signing key secret is set)
+        shell: pwsh
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+        run: |
+          if ($env:HAS_KEY -eq 'true' -and $env:PUBKEY) {
+            $cfg = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+            $cfg.bundle.createUpdaterArtifacts = $true
+            $cfg.plugins.updater.pubkey = $env:PUBKEY
+            $cfg | ConvertTo-Json -Depth 10 | Set-Content src-tauri/tauri.conf.json -Encoding UTF8
+            Write-Host "Updater signing enabled."
+          } else {
+            Write-Host "No TAURI_SIGNING_PRIVATE_KEY / TAURI_UPDATER_PUBKEY secret set; building installer without updater signature."
+          }
+
+      - name: Build Tauri app and publish GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Contexta ${{ github.ref_name }}'
+          releaseBody: '见下方更新说明与安装包。支持后台自动更新（补丁版本静默更新，次版本提示重启，主版本强制重启或关闭）。'
+          releaseDraft: false
+          prerelease: false
+          args: --target x86_64-pc-windows-msvc

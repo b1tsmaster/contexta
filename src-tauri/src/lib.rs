@@ -1,14 +1,138 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
+mod commands;
+mod jobs;
+mod llm;
+mod mcp_http;
+mod state;
+mod updater;
+mod watcher;
+
+use contexta_core::config::Config;
+use contexta_core::paths::Home;
+use tauri::{Manager, RunEvent};
+
+use crate::jobs::JobQueue;
+use crate::llm::download::DownloadManager;
+use crate::llm::runtime::LlmRuntime;
+use crate::mcp_http::EmbeddedMcpServer;
+use crate::state::AppState;
+use crate::updater::UpdaterState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let home = Home::resolve(None).expect("无法解析 Contexta 数据目录");
+    let _ = home.ensure_layout();
+    let _ = Config::load(&home);
+
+    let log_dir = home.logs_dir();
+    let _ = std::fs::create_dir_all(&log_dir);
+    let file_appender = tracing_appender::rolling::never(&log_dir, "app.log");
+    let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
+    let _ = tracing_subscriber::fmt()
+        .with_writer(non_blocking)
+        .with_ansi(false)
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+        )
+        .try_init();
+
+    let home_for_setup = home.clone();
+
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.set_focus();
+            }
+        }))
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let llm_rt = LlmRuntime::new(home_for_setup.clone(), handle.clone());
+            let downloads = DownloadManager::default();
+            let mcp_http = EmbeddedMcpServer::start(home_for_setup.clone());
+            let updater = UpdaterState::new(handle.clone());
+            let job_q = JobQueue::spawn(home_for_setup.clone(), llm_rt.clone(), handle.clone());
+            let watcher_handle =
+                watcher::start_watcher(home_for_setup.clone(), job_q.clone(), handle.clone());
+
+            app.manage(AppState {
+                home: home_for_setup.clone(),
+                llm: llm_rt.clone(),
+                downloads: downloads.clone(),
+                mcp_http,
+                updater: updater.clone(),
+                jobs: job_q,
+            });
+            app.manage(watcher_handle);
+
+            // Check & download updates in the background
+            updater.spawn_background_check();
+
+            // Auto-start local LLM if both llama-server and model are installed
+            let assets = downloads.check_assets(&home_for_setup);
+            if let Ok(cfg) = Config::load(&home_for_setup) {
+                if cfg.llm.enabled && cfg.llm.auto_start && assets.ready {
+                    let rt_clone = llm_rt.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Err(e) = rt_clone.start().await {
+                            tracing::warn!("Auto-start LLM failed: {e}");
+                        }
+                    });
+                }
+            }
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::app::get_app_info,
+            commands::app::get_config,
+            commands::app::save_config,
+            commands::app::updater_status,
+            commands::app::check_for_update,
+            commands::app::apply_update_and_restart,
+            commands::app::exit_app,
+            commands::registry::list_projects,
+            commands::registry::create_project,
+            commands::registry::rename_project,
+            commands::registry::delete_project,
+            commands::registry::add_repo,
+            commands::registry::remove_repo,
+            commands::registry::attach_repo,
+            commands::registry::detach_repo,
+            commands::registry::move_repo_storage,
+            commands::registry::reveal_path,
+            commands::docs::list_docs,
+            commands::docs::read_doc,
+            commands::docs::write_doc_raw,
+            commands::docs::reveal_doc,
+            commands::docs::search,
+            commands::wall::get_wall,
+            commands::wall::mark_wall_viewed,
+            commands::inbox::list_todos,
+            commands::inbox::resolve_todo,
+            commands::llm::llm_status,
+            commands::llm::llm_start,
+            commands::llm::llm_stop,
+            commands::llm::llm_test,
+            commands::llm::check_local_assets,
+            commands::llm::download_local_assets,
+            commands::llm::cancel_download,
+            commands::llm::import_model_file,
+            commands::mcp::get_mcp_snippets,
+            commands::mcp::mcp_server_status,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        if matches!(event, RunEvent::Exit | RunEvent::ExitRequested { .. }) {
+            if let Some(state) = app_handle.try_state::<AppState>() {
+                state.llm.force_kill_sync();
+                state.updater.install_patch_on_exit_sync();
+            }
+        }
+    });
 }

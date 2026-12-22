@@ -2,19 +2,21 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Contexta",
   "version": "0.1.0",
-  "identifier": "com.contexta.notes",
+  "identifier": "com.contexta.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "powershell -ExecutionPolicy Bypass -File scripts/build-mcp.ps1 && npm run build",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
         "title": "Contexta",
-        "width": 800,
-        "height": 600
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600
       }
     ],
     "security": {
@@ -24,6 +26,10 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": false,
+    "externalBin": [
+      "binaries/contexta-mcp"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -31,5 +37,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/b1tsmaster/contexta/releases/latest/download/latest.json"
+      ],
+      "pubkey": ""
+    }
   }
 }

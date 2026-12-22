@@ -1,0 +1,5 @@
+仓库名：{name}
+README 摘录：
+{readme}
+
+请根据 README 列出该仓库已实现的功能条目（Markdown 无序列表）。如果 README 没有相关信息，只输出：- 待 AI 补充

@@ -11,6 +11,14 @@ node_modules
 dist
 dist-ssr
 *.local
+target
+
+# Local LLM model weights
+*.gguf
+*.gguf.part
+
+# MCP sidecar binary copied during build
+src-tauri/binaries/contexta-mcp-*.exe
 
 # Editor directories and files
 .vscode/*
