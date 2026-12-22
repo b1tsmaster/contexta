@@ -53,9 +53,11 @@ export function Sidebar() {
   return (
     <aside className="flex h-screen w-[220px] shrink-0 flex-col border-r border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-2 px-4 py-4">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
-          C
-        </div>
+        <img
+          src="/logo.svg"
+          alt="Contexta"
+          className="h-7 w-7 shrink-0 object-contain"
+        />
         <span className="text-base font-semibold tracking-tight">Contexta</span>
       </div>
 
