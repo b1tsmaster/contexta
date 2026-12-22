@@ -171,6 +171,9 @@ export interface LocalAssetsStatus {
   modelPath: string;
   modelFoundElsewhere?: string;
   ready: boolean;
+  detectedPlatform?: string;
+  detectedGpu?: string;
+  recommendedLlamaLabel?: string;
 }
 
 export interface DownloadProgress {

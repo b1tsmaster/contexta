@@ -190,7 +190,7 @@ export function SettingsPage() {
                               : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
                           )}
                         >
-                          llama.cpp (CUDA 12.4)：{assets.llamaInstalled ? '已安装' : '未安装'}
+                          {assets.recommendedLlamaLabel || 'llama.cpp'}：{assets.llamaInstalled ? '已安装' : '未安装'}
                         </span>
                         <span
                           className={clsx(

@@ -34,6 +34,8 @@ reqwest.workspace = true
 anyhow.workspace = true
 futures-util = "0.3"
 zip = "2"
+flate2 = "1"
+tar = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [

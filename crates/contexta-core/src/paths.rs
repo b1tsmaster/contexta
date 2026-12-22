@@ -192,7 +192,14 @@ pub fn install_llama_dir() -> PathBuf {
 }
 
 pub fn install_llama_exe() -> PathBuf {
-    install_llama_dir().join("llama-server.exe")
+    #[cfg(windows)]
+    {
+        install_llama_dir().join("llama-server.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        install_llama_dir().join("llama-server")
+    }
 }
 
 pub fn install_models_dir() -> PathBuf {

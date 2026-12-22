@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-22",
+  "source": {
+    "provider": "modelscope",
+    "repo": "b1tsmaster/contexta",
+    "revision": "master",
+    "filesPage": "https://modelscope.cn/models/b1tsmaster/contexta/files",
+    "baseUrl": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master"
+  },
+  "defaults": {
+    "llama": "llama-win-cuda-12.4-x64",
+    "model": "minicpm5-2b-q4_k_m"
+  },
+  "llama": [
+    {
+      "id": "llama-win-cuda-12.4-x64",
+      "name": "llama.cpp (Windows x64 · CUDA 12.4)",
+      "version": "b13599",
+      "platform": "windows-x86_64",
+      "backend": "cuda-12.4",
+      "filename": "llama-b13599-bin-win-cuda-12.4-x64.zip",
+      "entrypoint": "llama-server.exe",
+      "installDir": "bin/llama",
+      "size": 407689630,
+      "requiresRuntime": "cudart-win-cuda-12.4-x64",
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/llama-b13599-bin-win-cuda-12.4-x64.zip",
+      "upstreamUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13599/llama-b13599-bin-win-cuda-12.4-x64.zip"
+    },
+    {
+      "id": "llama-win-cuda-13.5-x64",
+      "name": "llama.cpp (Windows x64 · CUDA 13.5)",
+      "version": "b13599",
+      "platform": "windows-x86_64",
+      "backend": "cuda-13.5",
+      "filename": "llama-b13599-bin-win-cuda-13.5-x64.zip",
+      "entrypoint": "llama-server.exe",
+      "installDir": "bin/llama",
+      "size": 239839125,
+      "requiresRuntime": "cudart-win-cuda-13.5-x64",
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/llama-b13599-bin-win-cuda-13.5-x64.zip",
+      "upstreamUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13599/llama-b13599-bin-win-cuda-13.5-x64.zip"
+    },
+    {
+      "id": "llama-win-vulkan-x64",
+      "name": "llama.cpp (Windows x64 · Vulkan)",
+      "version": "b13599",
+      "platform": "windows-x86_64",
+      "backend": "vulkan",
+      "filename": "llama-b13599-bin-win-vulkan-x64.zip",
+      "entrypoint": "llama-server.exe",
+      "installDir": "bin/llama",
+      "size": 31132018,
+      "requiresRuntime": null,
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/llama-b13599-bin-win-vulkan-x64.zip",
+      "upstreamUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13599/llama-b13599-bin-win-vulkan-x64.zip"
+    },
+    {
+      "id": "llama-win-cpu-x64",
+      "name": "llama.cpp (Windows x64 · CPU)",
+      "version": "b13599",
+      "platform": "windows-x86_64",
+      "backend": "cpu",
+      "filename": "llama-b13599-bin-win-cpu-x64.zip",
+      "entrypoint": "llama-server.exe",
+      "installDir": "bin/llama",
+      "size": 27749560,
+      "requiresRuntime": null,
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/llama-b13599-bin-win-cpu-x64.zip",
+      "upstreamUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13599/llama-b13599-bin-win-cpu-x64.zip"
+    }
+  ],
+  "runtimes": [
+    {
+      "id": "cudart-win-cuda-12.4-x64",
+      "name": "NVIDIA CUDA 12.4 Runtime (cudart)",
+      "version": "12.4",
+      "llamaTag": "b13599",
+      "platform": "windows-x86_64",
+      "filename": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "installDir": "bin/llama",
+      "size": 391443627,
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "upstreamUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13599/cudart-llama-bin-win-cuda-12.4-x64.zip"
+    },
+    {
+      "id": "cudart-win-cuda-13.5-x64",
+      "name": "NVIDIA CUDA 13.5 Runtime (cudart)",
+      "version": "13.5",
+      "llamaTag": "b13599",
+      "platform": "windows-x86_64",
+      "filename": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "installDir": "bin/llama",
+      "size": 426314199,
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "upstreamUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b13599/cudart-llama-bin-win-cuda-13.5-x64.zip"
+    }
+  ],
+  "models": [
+    {
+      "id": "minicpm5-2b-q4_k_m",
+      "name": "MiniCPM5-2B (Q4_K_M GGUF)",
+      "version": "Q4_K_M",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "filename": "MiniCPM5-2B-Q4_K_M.gguf",
+      "installDir": "models",
+      "size": 1561318368,
+      "sha256": "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd",
+      "minLlamaTag": "b13599",
+      "url": "https://modelscope.cn/models/b1tsmaster/contexta/resolve/master/MiniCPM5-2B-Q4_K_M.gguf",
+      "upstreamUrl": "https://modelscope.cn/models/OpenBMB/MiniCPM5-2B-gguf/resolve/master/MiniCPM5-2B-Q4_K_M.gguf"
+    }
+  ]
+}

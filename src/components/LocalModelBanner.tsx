@@ -18,7 +18,7 @@ export function LocalModelBanner() {
     download?.status === 'downloading' || download?.status === 'extracting';
 
   const missingLabels: string[] = [];
-  if (!assets.llamaInstalled) missingLabels.push('llama.cpp (CUDA 12.4)');
+  if (!assets.llamaInstalled) missingLabels.push(assets.recommendedLlamaLabel || 'llama.cpp');
   if (!assets.modelInstalled) missingLabels.push('MiniCPM5-2B 模型');
 
   const handleDownload = async () => {
