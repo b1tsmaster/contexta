@@ -174,7 +174,7 @@ export function ProjectHome() {
           onClick={() => setTermMenu(null)}
         >
           <div
-            className="w-[420px] rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900"
+            className="w-105 rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-sm font-semibold">提到「{termMenu.label}」的文档</h3>

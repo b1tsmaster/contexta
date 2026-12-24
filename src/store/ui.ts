@@ -1,0 +1,31 @@
+import { create } from 'zustand';
+import { api } from '../lib/api';
+import { applyUiPreferences } from '../lib/theme';
+import type { Config } from '../lib/types';
+
+export const FOUNDATION_KEY = '__foundation__';
+
+interface UiState {
+  activeProject: string; // FOUNDATION_KEY or project slug
+  config: Config | null;
+  setActiveProject: (key: string) => void;
+  loadConfig: () => Promise<Config>;
+  updateConfig: (next: Config) => Promise<void>;
+}
+
+export const useUiStore = create<UiState>((set) => ({
+  activeProject: FOUNDATION_KEY,
+  config: null,
+  setActiveProject: (key) => set({ activeProject: key }),
+  loadConfig: async () => {
+    const cfg = await api.getConfig();
+    applyUiPreferences(cfg.ui);
+    set({ config: cfg });
+    return cfg;
+  },
+  updateConfig: async (next) => {
+    applyUiPreferences(next.ui);
+    set({ config: next });
+    await api.saveConfig(next);
+  },
+}));

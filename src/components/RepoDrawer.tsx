@@ -55,7 +55,7 @@ export function RepoDrawer({ repo, projectSlug, onClose, onOpenUri, onChanged }:
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
       <div
-        className="flex h-full w-[480px] flex-col bg-white shadow-2xl dark:bg-slate-900"
+        className="flex h-full w-120 flex-col bg-white shadow-2xl dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">

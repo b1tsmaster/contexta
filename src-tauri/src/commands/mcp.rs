@@ -72,10 +72,15 @@ pub async fn mcp_server_stop(state: State<'_, AppState>) -> Result<(), CmdError>
 }
 
 #[tauri::command]
-pub fn get_mcp_snippets() -> Result<McpSnippets, CmdError> {
+pub fn get_mcp_snippets(state: State<'_, AppState>) -> Result<McpSnippets, CmdError> {
     let mcp = find_mcp_path();
     let escaped = mcp.replace('\\', "\\\\");
-    let http_url = format!("http://127.0.0.1:{}/mcp", crate::mcp_http::DEFAULT_MCP_HTTP_PORT);
+    let port = contexta_core::config::Config::load(&state.home)
+        .ok()
+        .map(|c| c.mcp.http_port)
+        .filter(|&p| p > 0)
+        .unwrap_or(crate::mcp_http::DEFAULT_MCP_HTTP_PORT);
+    let http_url = format!("http://127.0.0.1:{port}/mcp");
     let claude_code = format!("claude mcp add contexta -- \"{mcp}\"");
     let codex = format!(
         "[mcp_servers.contexta]\ncommand = \"{escaped}\"\nargs = []"

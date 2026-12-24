@@ -51,7 +51,7 @@ export function Sidebar() {
     );
 
   return (
-    <aside className="flex h-screen w-[220px] shrink-0 flex-col border-r border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900">
+    <aside className="flex h-screen w-55 shrink-0 flex-col border-r border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-2 px-4 py-4">
         <img
           src="/logo.svg"

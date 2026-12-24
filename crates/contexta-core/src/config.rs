@@ -9,6 +9,7 @@ use crate::paths::Home;
 pub struct Config {
     pub version: u32,
     pub llm: LlmConfig,
+    pub mcp: McpConfig,
     pub ui: UiConfig,
     pub repo_defaults: RepoDefaults,
 }
@@ -18,9 +19,22 @@ impl Default for Config {
         Self {
             version: 1,
             llm: LlmConfig::default(),
+            mcp: McpConfig::default(),
             ui: UiConfig::default(),
             repo_defaults: RepoDefaults::default(),
         }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct McpConfig {
+    pub http_port: u16,
+}
+
+impl Default for McpConfig {
+    fn default() -> Self {
+        Self { http_port: 47315 }
     }
 }
 
@@ -63,6 +77,9 @@ pub struct UiConfig {
     pub language: String,
     pub wall_style: String,
     pub theme: String,
+    pub window_color: String,
+    pub font_family: String,
+    pub font_size: u16,
 }
 
 impl Default for UiConfig {
@@ -70,7 +87,10 @@ impl Default for UiConfig {
         Self {
             language: "zh-CN".to_string(),
             wall_style: "bricks".to_string(),
-            theme: "system".to_string(),
+            theme: "light".to_string(),
+            window_color: String::new(),
+            font_family: "Microsoft YaHei UI".to_string(),
+            font_size: 15,
         }
     }
 }

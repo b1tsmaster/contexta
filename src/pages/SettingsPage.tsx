@@ -1,47 +1,75 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import clsx from 'clsx';
 import { api } from '../lib/api';
+import { t } from '../lib/i18n';
+import { applyUiPreferences, FONT_OPTIONS } from '../lib/theme';
 import type { AppInfo, Config, McpServerStatus, McpSnippets } from '../lib/types';
 import { useLlmStore } from '../store/llm';
+import { useUiStore } from '../store/ui';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ToggleSwitch } from '../components/ui/ToggleSwitch';
+import { TitleBar } from '../components/TitleBar';
+
+export { applyUiPreferences as applyTheme };
 
 function formatMb(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(0)} MB`;
 }
 
 export function SettingsPage() {
-  const [tab, setTab] = useState<'general' | 'llm' | 'mcp'>('llm');
+  const navigate = useNavigate();
+  const { config: storeConfig, updateConfig } = useUiStore();
+  const {
+    status: llmStatus,
+    assets,
+    download,
+    refresh: refreshLlm,
+    refreshAssets,
+    setDownload,
+  } = useLlmStore();
+
   const [info, setInfo] = useState<AppInfo | null>(null);
-  const [cfg, setCfg] = useState<Config | null>(null);
+  const [cfg, setCfg] = useState<Config | null>(storeConfig);
   const [snippets, setSnippets] = useState<McpSnippets | null>(null);
   const [mcpStatus, setMcpStatus] = useState<McpServerStatus | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [showAdvancedPaths, setShowAdvancedPaths] = useState(false);
-  const [testPrompt, setTestPrompt] = useState('你好，请用一句话介绍你自己');
-  const [testReply, setTestReply] = useState('');
-  const [testBusy, setTestBusy] = useState(false);
+  const [mcpPortInput, setMcpPortInput] = useState('47315');
+  const [llmPortInput, setLlmPortInput] = useState('0');
+  const [mcpBusy, setMcpBusy] = useState(false);
   const [dlBusy, setDlBusy] = useState(false);
+  const [testBusy, setTestBusy] = useState(false);
+  const [testReply, setTestReply] = useState('');
   const [llmErr, setLlmErr] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const { status: llmStatus, assets, download, refresh: refreshLlm, refreshAssets, setDownload } =
-    useLlmStore();
+  const tr = t(cfg?.ui.language);
 
   useEffect(() => {
     void api.getAppInfo().then(setInfo);
     void api.getConfig().then((c) => {
-      // Clear stale legacy default paths under ~/.contexta that are not actively used
       const cleanLlama = c.llm.llama_server_path.includes('.contexta\\bin\\llama')
         ? ''
         : c.llm.llama_server_path;
       const cleanModel = c.llm.model_path.includes('.contexta\\models\\')
         ? ''
         : c.llm.model_path;
-      setCfg({
+      const normalized: Config = {
         ...c,
+        mcp: c.mcp ?? { http_port: 47315 },
+        ui: {
+          ...c.ui,
+          window_color: c.ui.window_color ?? '',
+          font_family: c.ui.font_family ?? 'Microsoft YaHei UI',
+          font_size: c.ui.font_size ?? 15,
+        },
         llm: { ...c.llm, llama_server_path: cleanLlama, model_path: cleanModel },
-      });
+      };
+      setCfg(normalized);
+      setMcpPortInput(String(normalized.mcp?.http_port ?? 47315));
+      setLlmPortInput(String(normalized.llm.port ?? 0));
+      applyUiPreferences(normalized.ui);
     });
     void api.getMcpSnippets().then(setSnippets);
     void api.mcpServerStatus().then(setMcpStatus);
@@ -59,19 +87,22 @@ export function SettingsPage() {
     };
   }, [refreshLlm, refreshAssets]);
 
-  const handleSave = async () => {
-    if (!cfg) return;
-    await api.saveConfig(cfg);
-    applyTheme(cfg.ui.theme);
-    await refreshAssets();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1500);
-  };
+  const commitConfig = useCallback(
+    async (next: Config) => {
+      setCfg(next);
+      await updateConfig(next);
+    },
+    [updateConfig],
+  );
 
-  const pickFile = async (title: string, filters?: { name: string; extensions: string[] }[]) => {
-    const res = await open({ multiple: false, directory: false, title, filters });
-    return typeof res === 'string' ? res : null;
-  };
+  // Escape returns home cleanly
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') navigate('/');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate]);
 
   const copy = (key: string, text: string) => {
     void navigator.clipboard.writeText(text);
@@ -79,521 +110,665 @@ export function SettingsPage() {
     setTimeout(() => setCopiedKey(null), 1200);
   };
 
+  const handleToggleMcp = async () => {
+    if (mcpBusy || !cfg) return;
+    setMcpBusy(true);
+    try {
+      if (mcpStatus?.running) {
+        await api.mcpServerStop();
+      } else {
+        const parsed = Math.max(1024, Math.min(65535, Number(mcpPortInput) || 47315));
+        const next: Config = { ...cfg, mcp: { http_port: parsed } };
+        await commitConfig(next);
+        await api.mcpServerStart();
+        setSnippets(await api.getMcpSnippets());
+      }
+    } finally {
+      setMcpBusy(false);
+    }
+  };
+
+  const handleMcpPortBlur = async () => {
+    if (!cfg) return;
+    const parsed = Math.max(1024, Math.min(65535, Number(mcpPortInput) || 47315));
+    setMcpPortInput(String(parsed));
+    if (parsed === (cfg.mcp?.http_port ?? 47315)) return;
+    const next: Config = { ...cfg, mcp: { http_port: parsed } };
+    await commitConfig(next);
+    if (mcpStatus?.running) {
+      setMcpBusy(true);
+      try {
+        await api.mcpServerStop();
+        await api.mcpServerStart();
+      } finally {
+        setMcpBusy(false);
+      }
+    }
+    setSnippets(await api.getMcpSnippets());
+  };
+
+  const handleLlmPortBlur = async () => {
+    if (!cfg) return;
+    const raw = Number(llmPortInput);
+    const parsed = Number.isFinite(raw) && raw >= 0 && raw <= 65535 ? Math.floor(raw) : 0;
+    setLlmPortInput(String(parsed));
+    if (parsed === cfg.llm.port) return;
+    await commitConfig({ ...cfg, llm: { ...cfg.llm, port: parsed } });
+  };
+
+  const handleDownloadAssets = async () => {
+    setLlmErr(null);
+    setDlBusy(true);
+    try {
+      await api.downloadLocalAssets();
+      await refreshAssets();
+      setDownload(null);
+    } catch (e) {
+      setLlmErr(
+        typeof e === 'object' && e && 'message' in e
+          ? String((e as { message: string }).message)
+          : String(e),
+      );
+    } finally {
+      setDlBusy(false);
+    }
+  };
+
+  const handlePickLocalModel = async () => {
+    if (!cfg) return;
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      title: '选择 GGUF 模型文件',
+      filters: [{ name: 'GGUF Model', extensions: ['gguf'] }],
+    });
+    if (typeof picked !== 'string') return;
+    await commitConfig({ ...cfg, llm: { ...cfg.llm, model_path: picked } });
+    await refreshAssets();
+  };
+
+  const handleToggleLlm = async () => {
+    setLlmErr(null);
+    try {
+      if (llmStatus.state === 'ready' || llmStatus.state === 'starting') {
+        await api.llmStop();
+      } else {
+        await api.llmStart();
+      }
+    } catch (e) {
+      setLlmErr(
+        typeof e === 'object' && e && 'message' in e
+          ? String((e as { message: string }).message)
+          : String(e),
+      );
+    }
+  };
+
+  const handleTestLlm = async () => {
+    setTestBusy(true);
+    setTestReply('');
+    setLlmErr(null);
+    try {
+      const reply = await api.llmTest('你好，请用一句话介绍你自己');
+      setTestReply(reply);
+    } catch (e) {
+      setLlmErr(
+        typeof e === 'object' && e && 'message' in e
+          ? String((e as { message: string }).message)
+          : String(e),
+      );
+    } finally {
+      setTestBusy(false);
+    }
+  };
+
   const isDownloading =
     download?.status === 'downloading' || download?.status === 'extracting';
+  const downloadingLlama = isDownloading && download?.component === 'llama';
+  const downloadingModel =
+    isDownloading && (download?.component === 'model' || download?.component !== 'llama');
 
-  const tabBtn = (id: 'general' | 'llm' | 'mcp', label: string) => (
-    <button
-      onClick={() => setTab(id)}
-      className={clsx(
-        'border-b-2 px-4 py-2 text-sm font-medium transition-colors',
-        tab === id
-          ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-          : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400',
-      )}
-    >
-      {label}
-    </button>
-  );
+  const isWarmPreset =
+    cfg?.ui.theme === 'light' &&
+    (cfg?.ui.window_color ?? '').toUpperCase() === '#F6F3EE';
+  const isLightPreset =
+    cfg?.ui.theme === 'light' && !(cfg?.ui.window_color ?? '').trim();
+  const isDarkPreset = cfg?.ui.theme === 'dark';
+
+  const currentPort = cfg?.mcp?.http_port ?? 47315;
+  const httpUrl = snippets?.httpUrl ?? `http://127.0.0.1:${currentPort}/mcp`;
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="border-b border-slate-200 bg-white px-6 pt-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between pb-3">
-          <h1 className="text-lg font-semibold">设置</h1>
-          {cfg && (
-            <button
-              onClick={() => void handleSave()}
-              className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
-            >
-              {saved ? '已保存 ✓' : '保存设置'}
-            </button>
-          )}
-        </div>
-        <div className="flex gap-2">
-          {tabBtn('general', '通用')}
-          {tabBtn('llm', '本地模型')}
-          {tabBtn('mcp', 'MCP 接入')}
-        </div>
-      </header>
+    <div className="ctx-window-surface flex h-screen w-screen flex-col overflow-hidden text-zinc-900 dark:text-slate-100">
+      <TitleBar
+        left={
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <ArrowLeftIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            <span>{tr.backHome}</span>
+          </button>
+        }
+      />
 
-      <main className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-3xl space-y-5">
-          {tab === 'general' && cfg && info && (
-            <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between text-sm">
-                <div>
-                  <div className="font-medium">知识库数据目录</div>
-                  <div className="font-mono text-xs text-slate-400">{info.home}</div>
-                </div>
-                <button
-                  onClick={() => void api.revealPath(info.home)}
-                  className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-100 dark:border-slate-700"
-                >
-                  打开
-                </button>
+      <main className="flex-1 overflow-y-auto px-10 pb-6 pt-5">
+        {cfg && (
+          <div className="mx-auto w-full max-w-[740px] space-y-4">
+            {/* Group 1: Appearance & Language */}
+            <section className="space-y-1.5">
+              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+                {tr.groupAppearance}
               </div>
+              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                {/* Theme & window color */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <span className="text-[13px] font-medium">{tr.windowColorTheme}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void commitConfig({
+                          ...cfg,
+                          ui: { ...cfg.ui, theme: 'light', window_color: '' },
+                        })
+                      }
+                      className={clsx(
+                        'flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors',
+                        isLightPreset
+                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-zinc-900'
+                          : 'border-transparent bg-[#F4F6F9] text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                      )}
+                    >
+                      <span
+                        className={clsx(
+                          'h-4 w-4 rounded-full bg-[#F8F9FB]',
+                          isLightPreset ? 'ring-2 ring-blue-600' : 'border border-slate-300',
+                        )}
+                      />
+                      {tr.themeLight}
+                    </button>
 
-              {assets && (
-                <div className="flex items-center justify-between text-sm">
-                  <div>
-                    <div className="font-medium">程序安装目录（模型与运行时下载位置）</div>
-                    <div className="font-mono text-xs text-slate-400">{assets.installDir}</div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void commitConfig({
+                          ...cfg,
+                          ui: { ...cfg.ui, theme: 'dark', window_color: '' },
+                        })
+                      }
+                      className={clsx(
+                        'flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors',
+                        isDarkPreset
+                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-zinc-900 dark:border-blue-800 dark:bg-blue-950/60 dark:text-slate-100'
+                          : 'border-transparent bg-[#F4F6F9] text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                      )}
+                    >
+                      <span
+                        className={clsx(
+                          'h-4 w-4 rounded-full bg-[#1E222A]',
+                          isDarkPreset ? 'ring-2 ring-blue-600' : 'border border-slate-500',
+                        )}
+                      />
+                      {tr.themeDark}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void commitConfig({
+                          ...cfg,
+                          ui: { ...cfg.ui, theme: 'light', window_color: '#F6F3EE' },
+                        })
+                      }
+                      className={clsx(
+                        'flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors',
+                        isWarmPreset
+                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-zinc-900'
+                          : 'border-transparent bg-[#F4F6F9] text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                      )}
+                    >
+                      <span
+                        className={clsx(
+                          'h-4 w-4 rounded-full bg-[#F3EFE6]',
+                          isWarmPreset ? 'ring-2 ring-blue-600' : 'border border-[#D6CFC2]',
+                        )}
+                      />
+                      {tr.themeWarm}
+                    </button>
+
+                    <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F4F6F9] px-2.5 py-1 text-xs text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300">
+                      <input
+                        type="color"
+                        value={cfg.ui.window_color || '#F8F9FB'}
+                        onChange={(e) =>
+                          void commitConfig({
+                            ...cfg,
+                            ui: {
+                              ...cfg.ui,
+                              theme: 'light',
+                              window_color: e.target.value,
+                            },
+                          })
+                        }
+                        className="h-3.5 w-3.5 cursor-pointer rounded-full border-0 bg-transparent p-0"
+                      />
+                      <span>{tr.themeCustom}</span>
+                    </label>
                   </div>
-                  <button
-                    onClick={() => void api.revealPath(assets.installDir)}
-                    className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-100 dark:border-slate-700"
-                  >
-                    打开
-                  </button>
                 </div>
-              )}
 
-              <div className="text-sm">
-                <label className="font-medium">新仓库默认存储位置</label>
-                <select
-                  value={cfg.repo_defaults.new_repo_storage}
-                  onChange={(e) =>
-                    setCfg({
-                      ...cfg,
-                      repo_defaults: { ...cfg.repo_defaults, new_repo_storage: e.target.value },
-                    })
-                  }
-                  className="mt-1.5 block w-full rounded border border-slate-300 bg-transparent px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                >
-                  <option value="local">本地目录（~/.contexta/repos/）</option>
-                  <option value="in_repo">仓库内（.contexta/）</option>
-                </select>
+                {/* Font & Size */}
+                <div className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="text-[13px] font-medium">{tr.fontLabel}</span>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={cfg.ui.font_family ?? 'Microsoft YaHei UI'}
+                      onChange={(e) =>
+                        void commitConfig({
+                          ...cfg,
+                          ui: { ...cfg.ui, font_family: e.target.value },
+                        })
+                      }
+                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {FONT_OPTIONS.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="flex items-center rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void commitConfig({
+                            ...cfg,
+                            ui: {
+                              ...cfg.ui,
+                              font_size: Math.max(12, (cfg.ui.font_size ?? 15) - 1),
+                            },
+                          })
+                        }
+                        className="px-2.5 py-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                      >
+                        −
+                      </button>
+                      <span className="min-w-10 text-center">
+                        {cfg.ui.font_size ?? 15}px
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void commitConfig({
+                            ...cfg,
+                            ui: {
+                              ...cfg.ui,
+                              font_size: Math.min(22, (cfg.ui.font_size ?? 15) + 1),
+                            },
+                          })
+                        }
+                        className="px-2.5 py-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Language */}
+                <div className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="text-[13px] font-medium">{tr.languageLabel}</span>
+                  <select
+                    value={cfg.ui.language}
+                    onChange={(e) =>
+                      void commitConfig({
+                        ...cfg,
+                        ui: { ...cfg.ui, language: e.target.value },
+                      })
+                    }
+                    className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="zh-CN">简体中文</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
               </div>
+            </section>
 
-              <div className="text-sm">
-                <label className="font-medium">外观主题</label>
-                <select
-                  value={cfg.ui.theme}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setCfg({ ...cfg, ui: { ...cfg.ui, theme: next } });
-                    applyTheme(next);
-                  }}
-                  className="mt-1.5 block w-full rounded border border-slate-300 bg-transparent px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-                >
-                  <option value="system">跟随系统</option>
-                  <option value="light">浅色</option>
-                  <option value="dark">深色</option>
-                </select>
+            {/* Group 2: Services, Ports & Local Components (downloads fused inline!) */}
+            <section className="space-y-1.5">
+              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+                {tr.groupServices}
               </div>
-            </div>
-          )}
+              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                {/* MCP HTTP Server */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={clsx(
+                        'inline-block h-2 w-2 rounded-full',
+                        mcpStatus?.running ? 'bg-emerald-500' : 'bg-slate-400',
+                      )}
+                    />
+                    <div>
+                      <div className="text-[13px] font-bold">{tr.mcpHttpService}</div>
+                      <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                        {mcpStatus?.running ? tr.mcpRunning : mcpStatus?.message || tr.mcpStopped}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs text-slate-500">{tr.port}</span>
+                    <input
+                      value={mcpPortInput}
+                      onChange={(e) => setMcpPortInput(e.target.value)}
+                      onBlur={() => void handleMcpPortBlur()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleMcpPortBlur();
+                      }}
+                      className="w-18 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1 text-center font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                    />
+                    <ToggleSwitch
+                      checked={Boolean(mcpStatus?.running)}
+                      disabled={mcpBusy}
+                      onChange={() => void handleToggleMcp()}
+                    />
+                  </div>
+                </div>
 
-          {tab === 'llm' && cfg && (
-            <div className="space-y-4">
-              {assets && (
-                <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1.5 text-xs">
-                      <div className="text-sm font-semibold">组件安装状态</div>
-                      <div className="flex flex-wrap gap-2">
-                        <span
-                          className={clsx(
-                            'rounded px-2 py-0.5 font-medium',
-                            assets.llamaInstalled
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                              : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-                          )}
-                        >
-                          {assets.recommendedLlamaLabel || 'llama.cpp'}：{assets.llamaInstalled ? '已安装' : '未安装'}
-                        </span>
-                        <span
-                          className={clsx(
-                            'rounded px-2 py-0.5 font-medium',
-                            assets.modelInstalled
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                              : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-                          )}
-                        >
-                          MiniCPM5-2B：{assets.modelInstalled ? '已安装' : '未安装'}
+                {/* llama.cpp component row (fused download / progress / installed) */}
+                {downloadingLlama && download ? (
+                  <div className="space-y-2 bg-[#F0F7FF] px-5 py-3.5 dark:bg-blue-950/40">
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-blue-600" />
+                        <span className="font-bold text-[#1E3A8A] dark:text-blue-200">
+                          {download.label} ·{' '}
+                          {download.status === 'extracting'
+                            ? tr.modelExtracting
+                            : `${tr.modelDownloading} ${download.percent}%`}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-slate-400">
-                        安装目录：{assets.installDir}
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[11px] text-blue-600 dark:text-blue-300">
+                          {download.total > 0
+                            ? `${formatMb(download.received)} / ${formatMb(download.total)}`
+                            : formatMb(download.received)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void api.cancelDownload()}
+                          className="text-xs text-slate-600 hover:text-zinc-900 dark:text-slate-300"
+                        >
+                          {tr.cancel}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DBEAFE] dark:bg-blue-900">
+                      <div
+                        className="h-full rounded-full bg-blue-600 transition-all duration-200"
+                        style={{
+                          width: `${download.status === 'extracting' ? 100 : download.percent}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={clsx(
+                          'inline-block h-2 w-2 rounded-full',
+                          assets?.llamaInstalled ? 'bg-emerald-500' : 'bg-slate-400',
+                        )}
+                      />
+                      <div>
+                        <div className="text-[13px] font-bold">
+                          {assets?.recommendedLlamaLabel || 'llama.cpp'}
+                        </div>
+                        <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                          {assets?.llamaInstalled
+                            ? llmStatus.version || tr.modelInstalled
+                            : tr.modelNotInstalled}
+                        </div>
                       </div>
                     </div>
 
-                    {!assets.ready && (
-                      <div className="flex shrink-0 gap-2">
-                        {isDownloading ? (
-                          <button
-                            onClick={() => void api.cancelDownload()}
-                            className="rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-100 dark:border-slate-700"
-                          >
-                            取消下载
-                          </button>
+                    {assets?.llamaInstalled ? (
+                      <span className="rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300">
+                        {tr.modelInstalled}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={dlBusy || isDownloading}
+                        onClick={() => void handleDownloadAssets()}
+                        className="rounded-[7px] bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {tr.download}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* MiniCPM5-2B model row (fused download / progress / ready + test) */}
+                {downloadingModel && download ? (
+                  <div className="space-y-2 bg-[#F0F7FF] px-5 py-3.5 dark:bg-blue-950/40">
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-blue-600" />
+                        <span className="font-bold text-[#1E3A8A] dark:text-blue-200">
+                          {download.label} ·{' '}
+                          {download.status === 'extracting'
+                            ? tr.modelExtracting
+                            : `${tr.modelDownloading} ${download.percent}%`}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[11px] text-blue-600 dark:text-blue-300">
+                          {download.total > 0
+                            ? `${formatMb(download.received)} / ${formatMb(download.total)}`
+                            : formatMb(download.received)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void api.cancelDownload()}
+                          className="text-xs text-slate-600 hover:text-zinc-900 dark:text-slate-300"
+                        >
+                          {tr.cancel}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DBEAFE] dark:bg-blue-900">
+                      <div
+                        className="h-full rounded-full bg-blue-600 transition-all duration-200"
+                        style={{
+                          width: `${download.status === 'extracting' ? 100 : download.percent}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 px-5 py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={clsx(
+                            'inline-block h-2 w-2 rounded-full',
+                            llmStatus.state === 'ready'
+                              ? 'bg-emerald-500'
+                              : llmStatus.state === 'starting'
+                                ? 'animate-pulse bg-amber-400'
+                                : llmStatus.state === 'error'
+                                  ? 'bg-red-500'
+                                  : assets?.modelInstalled
+                                    ? 'bg-slate-400'
+                                    : 'bg-slate-300',
+                          )}
+                        />
+                        <div>
+                          <div className="text-[13px] font-bold">
+                            MiniCPM5-2B · {tr.port} {cfg.llm.port === 0 ? tr.portAuto : cfg.llm.port}
+                          </div>
+                          <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                            {assets?.modelInstalled
+                              ? llmStatus.state === 'ready'
+                                ? `${tr.modelRunning}${llmStatus.baseUrl ? ` · ${llmStatus.baseUrl}` : ''}`
+                                : tr.modelStopped
+                              : tr.modelNotInstalled}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {!assets?.modelInstalled ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handlePickLocalModel()}
+                              className="text-xs text-slate-600 hover:text-zinc-900 dark:text-slate-300"
+                            >
+                              {tr.selectLocalFile}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={dlBusy || isDownloading}
+                              onClick={() => void handleDownloadAssets()}
+                              className="rounded-[7px] bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                            >
+                              {tr.downloadAndStart}
+                            </button>
+                          </>
                         ) : (
                           <>
-                            {assets.modelFoundElsewhere && !assets.modelInstalled && (
-                              <button
-                                disabled={dlBusy}
-                                onClick={async () => {
-                                  setLlmErr(null);
-                                  await api.importModelFile(assets.modelFoundElsewhere!);
-                                  await refreshAssets();
-                                }}
-                                className="rounded border border-emerald-400 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300"
-                              >
-                                导入已有模型
-                              </button>
-                            )}
+                            <input
+                              value={llmPortInput}
+                              onChange={(e) => setLlmPortInput(e.target.value)}
+                              onBlur={() => void handleLlmPortBlur()}
+                              title={tr.portAuto}
+                              className="w-16 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2 py-1 text-center font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                            />
                             <button
-                              disabled={dlBusy}
-                              onClick={async () => {
-                                setLlmErr(null);
-                                setDlBusy(true);
-                                try {
-                                  await api.downloadLocalAssets();
-                                  await refreshAssets();
-                                  setDownload(null);
-                                } catch (e) {
-                                  setLlmErr(
-                                    typeof e === 'object' && e && 'message' in e
-                                      ? String((e as { message: string }).message)
-                                      : String(e),
-                                  );
-                                } finally {
-                                  setDlBusy(false);
-                                }
-                              }}
-                              className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                              type="button"
+                              disabled={testBusy || llmStatus.state !== 'ready'}
+                              onClick={() => void handleTestLlm()}
+                              className="rounded-[7px] border border-[#D4D8DF] bg-white px-3 py-1 text-xs text-zinc-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                             >
-                              一键下载并启动
+                              {testBusy ? '…' : tr.testConnection}
                             </button>
+                            <ToggleSwitch
+                              checked={llmStatus.state === 'ready' || llmStatus.state === 'starting'}
+                              disabled={llmStatus.state === 'stopping'}
+                              onChange={() => void handleToggleLlm()}
+                            />
                           </>
                         )}
                       </div>
-                    )}
-                  </div>
-
-                  {isDownloading && download && (
-                    <div className="space-y-1 pt-1 text-xs">
-                      <div className="flex justify-between">
-                        <span>{download.label}</span>
-                        <span className="font-mono text-slate-400">
-                          {download.status === 'extracting'
-                            ? '解压中...'
-                            : download.total > 0
-                              ? `${formatMb(download.received)} / ${formatMb(download.total)} (${download.percent}%)`
-                              : formatMb(download.received)}
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                        <div
-                          className="h-full bg-blue-600 transition-all duration-200"
-                          style={{
-                            width: `${download.status === 'extracting' ? 100 : download.percent}%`,
-                          }}
-                        />
-                      </div>
                     </div>
-                  )}
-                </div>
-              )}
 
-              <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-semibold">
-                      运行状态：
-                      <span className="ml-1 font-normal">{llmStatus.state}</span>
-                    </div>
-                    {llmStatus.version && (
-                      <div className="text-xs text-slate-400">版本：{llmStatus.version}</div>
-                    )}
-                    {llmStatus.baseUrl && (
-                      <div className="font-mono text-xs text-slate-400">{llmStatus.baseUrl}</div>
-                    )}
-                    {(llmStatus.message || llmErr) && (
-                      <div className="mt-1 text-xs text-red-600 dark:text-red-400">
+                    {(llmErr || llmStatus.message) && (
+                      <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-300">
                         {llmErr || llmStatus.message}
                       </div>
                     )}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={async () => {
-                        setLlmErr(null);
-                        try {
-                          await api.saveConfig(cfg);
-                          await api.llmStart();
-                        } catch (e) {
-                          setLlmErr(
-                            typeof e === 'object' && e && 'message' in e
-                              ? String((e as { message: string }).message)
-                              : String(e),
-                          );
-                        }
-                      }}
-                      className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-                    >
-                      启动
-                    </button>
-                    <button
-                      onClick={() => void api.llmStop()}
-                      className="rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-100 dark:border-slate-700"
-                    >
-                      停止
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs pt-2">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={cfg.llm.enabled}
-                      onChange={(e) => setCfg({ ...cfg, llm: { ...cfg.llm, enabled: e.target.checked } })}
-                    />
-                    <span>启用本地小模型</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={cfg.llm.auto_start}
-                      onChange={(e) => setCfg({ ...cfg, llm: { ...cfg.llm, auto_start: e.target.checked } })}
-                    />
-                    <span>随应用自动启动</span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-4 gap-3 text-xs">
-                  <label className="space-y-1">
-                    <span className="text-slate-500">端口 (0=自动)</span>
-                    <input
-                      type="number"
-                      value={cfg.llm.port}
-                      onChange={(e) => setCfg({ ...cfg, llm: { ...cfg.llm, port: Number(e.target.value) } })}
-                      className="w-full rounded border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-700"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-500">上下文 ctx_size</span>
-                    <input
-                      type="number"
-                      value={cfg.llm.ctx_size}
-                      onChange={(e) => setCfg({ ...cfg, llm: { ...cfg.llm, ctx_size: Number(e.target.value) } })}
-                      className="w-full rounded border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-700"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-500">GPU 层数 -ngl</span>
-                    <input
-                      type="number"
-                      value={cfg.llm.gpu_layers}
-                      onChange={(e) => setCfg({ ...cfg, llm: { ...cfg.llm, gpu_layers: Number(e.target.value) } })}
-                      className="w-full rounded border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-700"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-500">线程数 (0=自动)</span>
-                    <input
-                      type="number"
-                      value={cfg.llm.threads}
-                      onChange={(e) => setCfg({ ...cfg, llm: { ...cfg.llm, threads: Number(e.target.value) } })}
-                      className="w-full rounded border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-700"
-                    />
-                  </label>
-                </div>
-
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <button
-                    onClick={() => setShowAdvancedPaths((v) => !v)}
-                    className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                  >
-                    {showAdvancedPaths ? '▼ 收起自定义路径' : '▶ 高级：自定义路径（留空使用安装目录）'}
-                  </button>
-                  {showAdvancedPaths && (
-                    <div className="mt-3 space-y-3 text-xs">
-                      <p className="text-[11px] text-slate-400">
-                        留空时会自动使用程序安装目录下的默认组件；只有你想改用其他位置的文件时才需要填写。
-                      </p>
-                      <div className="space-y-1">
-                        <label className="font-medium">自定义 llama-server.exe 路径</label>
-                        <div className="flex gap-2">
-                          <input
-                            value={cfg.llm.llama_server_path}
-                            placeholder={
-                              assets ? `留空使用默认：${assets.llamaPath}` : '留空使用安装目录默认路径'
-                            }
-                            onChange={(e) =>
-                              setCfg({ ...cfg, llm: { ...cfg.llm, llama_server_path: e.target.value } })
-                            }
-                            className="flex-1 rounded border border-slate-300 bg-transparent px-2.5 py-1.5 font-mono dark:border-slate-700"
-                          />
-                          {cfg.llm.llama_server_path && (
-                            <button
-                              onClick={() =>
-                                setCfg({ ...cfg, llm: { ...cfg.llm, llama_server_path: '' } })
-                              }
-                              className="rounded border border-slate-300 px-2.5 py-1.5 hover:bg-slate-100 dark:border-slate-700"
-                            >
-                              清除
-                            </button>
-                          )}
-                          <button
-                            onClick={async () => {
-                              const p = await pickFile('选择 llama-server.exe', [
-                                { name: 'Executable', extensions: ['exe'] },
-                              ]);
-                              if (p) setCfg({ ...cfg, llm: { ...cfg.llm, llama_server_path: p } });
-                            }}
-                            className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100 dark:border-slate-700"
-                          >
-                            浏览…
-                          </button>
-                        </div>
+                    {testReply && (
+                      <div className="rounded-lg bg-[#F4F6F9] px-3 py-2 text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-300">
+                        {testReply}
                       </div>
-                      <div className="space-y-1">
-                        <label className="font-medium">自定义模型（.gguf）路径</label>
-                        <div className="flex gap-2">
-                          <input
-                            value={cfg.llm.model_path}
-                            placeholder={
-                              assets ? `留空使用默认：${assets.modelPath}` : '留空使用安装目录默认路径'
-                            }
-                            onChange={(e) =>
-                              setCfg({ ...cfg, llm: { ...cfg.llm, model_path: e.target.value } })
-                            }
-                            className="flex-1 rounded border border-slate-300 bg-transparent px-2.5 py-1.5 font-mono dark:border-slate-700"
-                          />
-                          {cfg.llm.model_path && (
-                            <button
-                              onClick={() => setCfg({ ...cfg, llm: { ...cfg.llm, model_path: '' } })}
-                              className="rounded border border-slate-300 px-2.5 py-1.5 hover:bg-slate-100 dark:border-slate-700"
-                            >
-                              清除
-                            </button>
-                          )}
-                          <button
-                            onClick={async () => {
-                              const p = await pickFile('选择 GGUF 模型', [
-                                { name: 'GGUF Model', extensions: ['gguf'] },
-                              ]);
-                              if (p) setCfg({ ...cfg, llm: { ...cfg.llm, model_path: p } });
-                            }}
-                            className="rounded border border-slate-300 px-3 py-1.5 hover:bg-slate-100 dark:border-slate-700"
-                          >
-                            浏览…
-                          </button>
-                        </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Group 3: MCP Setup & Storage */}
+            <section className="space-y-1.5">
+              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+                {tr.groupMcpStorage}
+              </div>
+              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <div>
+                    <div className="text-[13px] font-medium">{tr.httpEndpoint}</div>
+                    <div className="font-mono text-[11px] text-[#8B929E] dark:text-slate-400">
+                      {httpUrl}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copy('http', httpUrl)}
+                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {copiedKey === 'http' ? tr.copied : tr.copyEndpoint}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!snippets}
+                      onClick={() => snippets && copy('rules', snippets.agentRules)}
+                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {copiedKey === 'rules' ? tr.copied : tr.copyRules}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!snippets}
+                      onClick={() =>
+                        snippets &&
+                        copy('cli', `${snippets.claudeCode}\n\n${snippets.codex}\n\n${snippets.json}`)
+                      }
+                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {copiedKey === 'cli' ? tr.copied : tr.copyCliConfig}
+                    </button>
+                  </div>
+                </div>
+
+                {info && (
+                  <div className="flex items-center justify-between gap-3 px-5 py-3">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium">{tr.dataDir}</div>
+                      <div className="truncate font-mono text-[11px] text-[#8B929E] dark:text-slate-400">
+                        {info.home}
                       </div>
                     </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="text-sm font-semibold">接口测试</h2>
-                <div className="flex gap-2">
-                  <input
-                    value={testPrompt}
-                    onChange={(e) => setTestPrompt(e.target.value)}
-                    className="flex-1 rounded border border-slate-300 bg-transparent px-3 py-1.5 text-xs dark:border-slate-700"
-                  />
-                  <button
-                    disabled={testBusy}
-                    onClick={async () => {
-                      setTestBusy(true);
-                      setTestReply('');
-                      setLlmErr(null);
-                      try {
-                        const r = await api.llmTest(testPrompt);
-                        setTestReply(r);
-                      } catch (e) {
-                        setLlmErr(
-                          typeof e === 'object' && e && 'message' in e
-                            ? String((e as { message: string }).message)
-                            : String(e),
-                        );
-                      } finally {
-                        setTestBusy(false);
-                      }
-                    }}
-                    className="rounded bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {testBusy ? '请求中…' : '发送测试'}
-                  </button>
-                </div>
-                {testReply && (
-                  <div className="rounded bg-slate-50 p-3 text-xs whitespace-pre-wrap dark:bg-slate-800">
-                    {testReply}
+                    <button
+                      type="button"
+                      onClick={() => void api.revealPath(info.home)}
+                      className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {tr.openDir}
+                    </button>
                   </div>
                 )}
-              </div>
-            </div>
-          )}
 
-          {tab === 'mcp' && snippets && info && (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2 text-xs dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={clsx(
-                      'inline-block h-2 w-2 rounded-full',
-                      mcpStatus?.running ? 'bg-emerald-500' : 'bg-red-500',
-                    )}
-                  />
-                  <span className="font-semibold">
-                    内置 HTTP MCP 服务：{mcpStatus?.running ? '运行中（随 App 自动启动）' : '未运行'}
-                  </span>
-                </div>
-                {mcpStatus?.url && (
-                  <div className="font-mono text-slate-500">{mcpStatus.url}</div>
-                )}
-                {mcpStatus?.message && (
-                  <div className="text-red-600 dark:text-red-400">{mcpStatus.message}</div>
-                )}
-                <div className="pt-1 text-slate-400">
-                  stdio 独立进程路径：<span className="font-mono break-all">{info.mcpPath}</span>
+                <div className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="text-[13px] font-medium">{tr.newRepoStorage}</span>
+                  <select
+                    value={cfg.repo_defaults.new_repo_storage}
+                    onChange={(e) =>
+                      void commitConfig({
+                        ...cfg,
+                        repo_defaults: {
+                          ...cfg.repo_defaults,
+                          new_repo_storage: e.target.value,
+                        },
+                      })
+                    }
+                    className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="local">{tr.storageLocal}</option>
+                    <option value="in_repo">{tr.storageInRepo}</option>
+                  </select>
                 </div>
               </div>
-              <SnippetBox title="HTTP MCP 端点（App 运行时可用）" code={snippets.httpUrl} copied={copiedKey === 'http'} onCopy={() => copy('http', snippets.httpUrl)} />
-              <SnippetBox title="Claude Code (stdio)" code={snippets.claudeCode} copied={copiedKey === 'cc'} onCopy={() => copy('cc', snippets.claudeCode)} />
-              <SnippetBox title="Codex (~/.codex/config.toml)" code={snippets.codex} copied={copiedKey === 'cx'} onCopy={() => copy('cx', snippets.codex)} />
-              <SnippetBox title="Cursor / Antigravity / JSON 配置" code={snippets.json} copied={copiedKey === 'json'} onCopy={() => copy('json', snippets.json)} />
-              <SnippetBox title="Agent 行为规则（粘贴到 AGENTS.md / CLAUDE.md）" code={snippets.agentRules} copied={copiedKey === 'rules'} onCopy={() => copy('rules', snippets.agentRules)} />
-            </div>
-          )}
-        </div>
+            </section>
+          </div>
+        )}
       </main>
     </div>
   );
-}
-
-function SnippetBox({ title, code, copied, onCopy }: { title: string; code: string; copied: boolean; onCopy: () => void }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold">{title}</span>
-        <button
-          onClick={onCopy}
-          className="rounded border border-slate-300 px-2.5 py-0.5 text-[11px] hover:bg-slate-100 dark:border-slate-700"
-        >
-          {copied ? '已复制!' : '复制'}
-        </button>
-      </div>
-      <pre className="overflow-x-auto rounded bg-slate-950 p-3 font-mono text-[11px] text-slate-200 whitespace-pre-wrap">
-        {code}
-      </pre>
-    </div>
-  );
-}
-
-export function applyTheme(theme: string) {
-  const root = document.documentElement;
-  if (theme === 'dark') {
-    root.classList.add('dark');
-  } else if (theme === 'light') {
-    root.classList.remove('dark');
-  } else {
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    root.classList.toggle('dark', prefersDark);
-  }
 }

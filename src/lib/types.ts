@@ -19,10 +19,17 @@ export interface LlmConfig {
   hf_endpoint: string;
 }
 
+export interface McpConfig {
+  http_port: number;
+}
+
 export interface UiConfig {
   language: string;
   wall_style: string;
   theme: string;
+  window_color?: string;
+  font_family?: string;
+  font_size?: number;
 }
 
 export interface RepoDefaults {
@@ -32,6 +39,7 @@ export interface RepoDefaults {
 export interface Config {
   version: number;
   llm: LlmConfig;
+  mcp?: McpConfig;
   ui: UiConfig;
   repo_defaults: RepoDefaults;
 }

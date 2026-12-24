@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use contexta_core::config::Config;
 use contexta_core::mcp_tools::handle_jsonrpc;
 use contexta_core::paths::Home;
 use serde::Serialize;
@@ -58,11 +59,16 @@ impl EmbeddedMcpServer {
         rt.shutdown_tx = None;
         rt.task = None;
 
-        let bind_addr = format!("127.0.0.1:{DEFAULT_MCP_HTTP_PORT}");
+        let port = Config::load(&self.home)
+            .ok()
+            .map(|c| c.mcp.http_port)
+            .filter(|&p| p > 0)
+            .unwrap_or(DEFAULT_MCP_HTTP_PORT);
+        let bind_addr = format!("127.0.0.1:{port}");
         let listener = match TcpListener::bind(&bind_addr).await {
             Ok(l) => l,
             Err(e) => {
-                let msg = format!("端口 {DEFAULT_MCP_HTTP_PORT} 绑定失败: {e}");
+                let msg = format!("端口 {port} 绑定失败: {e}");
                 tracing::warn!("Failed to bind MCP HTTP server on {bind_addr}: {e}");
                 self.set_status(McpServerStatus {
                     running: false,

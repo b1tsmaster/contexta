@@ -79,7 +79,7 @@ export function DocDrawer({ uri, anchor, onClose, onOpenUri, dirtyHint }: DocDra
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
       <div
-        className="flex h-full w-[60%] min-w-[460px] flex-col bg-white shadow-2xl dark:bg-slate-900"
+        className="flex h-full w-[60%] min-w-115 flex-col bg-white shadow-2xl dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
@@ -102,7 +102,7 @@ export function DocDrawer({ uri, anchor, onClose, onOpenUri, dirtyHint }: DocDra
               )}
               <button
                 onClick={copyUri}
-                className="truncate max-w-[340px] rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                className="truncate max-w-85 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                 title="点击复制 URI"
               >
                 {copied ? '已复制!' : uri}
@@ -168,7 +168,7 @@ export function DocDrawer({ uri, anchor, onClose, onOpenUri, dirtyHint }: DocDra
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              className="h-full min-h-[400px] w-full resize-none rounded border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-relaxed outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+              className="h-full min-h-100 w-full resize-none rounded border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-relaxed outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
             />
           ) : doc ? (
             <Markdown content={doc.body} onOpenCtx={onOpenUri} />

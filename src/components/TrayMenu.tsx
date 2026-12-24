@@ -44,7 +44,7 @@ function ToggleSwitch({
       <span
         className={clsx(
           'inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-150',
-          on || busy ? 'translate-x-[18px]' : 'translate-x-[3px]',
+          on || busy ? 'translate-x-4.5' : 'translate-x-0.75',
         )}
       />
     </span>
@@ -59,7 +59,7 @@ export function TrayMenu() {
   const [llmStatus, setLlmStatus] = useState<LlmStatus>({ state: 'stopped' });
 
   const syncAll = useCallback(() => {
-    void api.getConfig().then((cfg) => applyTheme(cfg.ui.theme));
+    void api.getConfig().then((cfg) => applyTheme(cfg.ui));
     void api.mcpServerStatus().then(setMcpStatus);
     void api.llmStatus().then(setLlmStatus);
   }, []);
