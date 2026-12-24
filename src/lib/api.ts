@@ -69,9 +69,13 @@ export const api = {
 
   getMcpSnippets: () => invoke<McpSnippets>('get_mcp_snippets'),
   mcpServerStatus: () => invoke<McpServerStatus>('mcp_server_status'),
+  mcpServerStart: () => invoke<void>('mcp_server_start'),
+  mcpServerStop: () => invoke<void>('mcp_server_stop'),
 
   updaterStatus: () => invoke<UpdateInfo>('updater_status'),
   checkForUpdate: () => invoke<UpdateInfo>('check_for_update'),
   applyUpdateAndRestart: () => invoke<void>('apply_update_and_restart'),
   exitApp: () => invoke<void>('exit_app'),
+  showMainWindow: () => invoke<void>('show_main_window'),
+  hideTrayWindow: () => invoke<void>('hide_tray_window'),
 };

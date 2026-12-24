@@ -3,12 +3,13 @@ mod jobs;
 mod llm;
 mod mcp_http;
 mod state;
+mod tray;
 mod updater;
 mod watcher;
 
 use contexta_core::config::Config;
 use contexta_core::paths::Home;
-use tauri::{Manager, RunEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 
 use crate::jobs::JobQueue;
 use crate::llm::download::DownloadManager;
@@ -44,15 +45,29 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_focus();
-            }
+            tray::show_main_window(app);
         }))
+        .on_window_event(|window, event| match window.label() {
+            "main" => {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+            tray::TRAY_WINDOW_LABEL => {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    tray::hide_tray_window(window.app_handle());
+                }
+            }
+            _ => {}
+        })
         .setup(move |app| {
             let handle = app.handle().clone();
+            tray::setup_tray(&handle)?;
             let llm_rt = LlmRuntime::new(home_for_setup.clone(), handle.clone());
             let downloads = DownloadManager::default();
-            let mcp_http = EmbeddedMcpServer::start(home_for_setup.clone());
+            let mcp_http = EmbeddedMcpServer::new(home_for_setup.clone(), handle.clone());
             let updater = UpdaterState::new(handle.clone());
             let job_q = JobQueue::spawn(home_for_setup.clone(), llm_rt.clone(), handle.clone());
             let watcher_handle =
@@ -62,11 +77,17 @@ pub fn run() {
                 home: home_for_setup.clone(),
                 llm: llm_rt.clone(),
                 downloads: downloads.clone(),
-                mcp_http,
+                mcp_http: mcp_http.clone(),
                 updater: updater.clone(),
                 jobs: job_q,
             });
             app.manage(watcher_handle);
+
+            // Auto-start embedded HTTP MCP server
+            let mcp_clone = mcp_http.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = mcp_clone.start().await;
+            });
 
             // Check & download updates in the background
             updater.spawn_background_check();
@@ -94,6 +115,8 @@ pub fn run() {
             commands::app::check_for_update,
             commands::app::apply_update_and_restart,
             commands::app::exit_app,
+            commands::app::show_main_window,
+            commands::app::hide_tray_window,
             commands::registry::list_projects,
             commands::registry::create_project,
             commands::registry::rename_project,
@@ -123,6 +146,8 @@ pub fn run() {
             commands::llm::import_model_file,
             commands::mcp::get_mcp_snippets,
             commands::mcp::mcp_server_status,
+            commands::mcp::mcp_server_start,
+            commands::mcp::mcp_server_stop,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

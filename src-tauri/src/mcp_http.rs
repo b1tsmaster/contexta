@@ -4,9 +4,10 @@ use contexta_core::mcp_tools::handle_jsonrpc;
 use contexta_core::paths::Home;
 use serde::Serialize;
 use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::RwLock;
+use tokio::sync::{oneshot, Mutex, RwLock};
 
 pub const DEFAULT_MCP_HTTP_PORT: u16 = 47315;
 
@@ -18,57 +19,133 @@ pub struct McpServerStatus {
     pub message: Option<String>,
 }
 
+struct McpRuntime {
+    shutdown_tx: Option<oneshot::Sender<()>>,
+    task: Option<tauri::async_runtime::JoinHandle<()>>,
+}
+
 #[derive(Clone)]
 pub struct EmbeddedMcpServer {
+    home: Home,
+    app: AppHandle,
     status: Arc<RwLock<McpServerStatus>>,
+    runtime: Arc<Mutex<McpRuntime>>,
 }
 
 impl EmbeddedMcpServer {
-    pub fn start(home: Home) -> Self {
-        let status = Arc::new(RwLock::new(McpServerStatus {
-            running: false,
-            url: None,
+    pub fn new(home: Home, app: AppHandle) -> Self {
+        Self {
+            home,
+            app,
+            status: Arc::new(RwLock::new(McpServerStatus {
+                running: false,
+                url: None,
+                message: None,
+            })),
+            runtime: Arc::new(Mutex::new(McpRuntime {
+                shutdown_tx: None,
+                task: None,
+            })),
+        }
+    }
+
+    pub async fn start(&self) -> Result<(), String> {
+        let mut rt = self.runtime.lock().await;
+        if rt.task.is_some() && self.status.read().await.running {
+            return Ok(());
+        }
+        // Clean up any stale handle from a previously stopped task.
+        rt.shutdown_tx = None;
+        rt.task = None;
+
+        let bind_addr = format!("127.0.0.1:{DEFAULT_MCP_HTTP_PORT}");
+        let listener = match TcpListener::bind(&bind_addr).await {
+            Ok(l) => l,
+            Err(e) => {
+                let msg = format!("端口 {DEFAULT_MCP_HTTP_PORT} 绑定失败: {e}");
+                tracing::warn!("Failed to bind MCP HTTP server on {bind_addr}: {e}");
+                self.set_status(McpServerStatus {
+                    running: false,
+                    url: None,
+                    message: Some(msg.clone()),
+                })
+                .await;
+                return Err(msg);
+            }
+        };
+
+        let url = format!("http://{bind_addr}/mcp");
+        tracing::info!("Embedded MCP HTTP server listening at {url}");
+        self.set_status(McpServerStatus {
+            running: true,
+            url: Some(url),
             message: None,
-        }));
-        let status_clone = status.clone();
+        })
+        .await;
 
-        tauri::async_runtime::spawn(async move {
-            let bind_addr = format!("127.0.0.1:{DEFAULT_MCP_HTTP_PORT}");
-            let listener = match TcpListener::bind(&bind_addr).await {
-                Ok(l) => l,
-                Err(e) => {
-                    tracing::warn!("Failed to bind MCP HTTP server on {bind_addr}: {e}");
-                    let mut s = status_clone.write().await;
-                    s.running = false;
-                    s.message = Some(format!("端口 {DEFAULT_MCP_HTTP_PORT} 绑定失败: {e}"));
-                    return;
-                }
-            };
-            let url = format!("http://{bind_addr}/mcp");
-            tracing::info!("Embedded MCP HTTP server listening at {url}");
-            {
-                let mut s = status_clone.write().await;
-                s.running = true;
-                s.url = Some(url);
-                s.message = None;
-            }
-
+        let (tx, mut rx) = oneshot::channel::<()>();
+        let home = self.home.clone();
+        let me = self.clone();
+        let task = tauri::async_runtime::spawn(async move {
             loop {
-                let Ok((stream, _)) = listener.accept().await else {
-                    continue;
-                };
-                let h = home.clone();
-                tauri::async_runtime::spawn(async move {
-                    let _ = handle_conn(stream, h).await;
-                });
+                tokio::select! {
+                    _ = &mut rx => {
+                        tracing::info!("Embedded MCP HTTP server stopped");
+                        break;
+                    }
+                    res = listener.accept() => {
+                        let Ok((stream, _)) = res else {
+                            continue;
+                        };
+                        let h = home.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = handle_conn(stream, h).await;
+                        });
+                    }
+                }
             }
+            drop(listener);
+            me.set_status(McpServerStatus {
+                running: false,
+                url: None,
+                message: None,
+            })
+            .await;
         });
 
-        Self { status }
+        rt.shutdown_tx = Some(tx);
+        rt.task = Some(task);
+        Ok(())
+    }
+
+    pub async fn stop(&self) {
+        let mut rt = self.runtime.lock().await;
+        if let Some(tx) = rt.shutdown_tx.take() {
+            let _ = tx.send(());
+        }
+        if let Some(task) = rt.task.take() {
+            let _ = task.await;
+        }
+        drop(rt);
+
+        let still_running = self.status.read().await.running;
+        if still_running {
+            self.set_status(McpServerStatus {
+                running: false,
+                url: None,
+                message: None,
+            })
+            .await;
+        }
     }
 
     pub async fn status(&self) -> McpServerStatus {
         self.status.read().await.clone()
+    }
+
+    async fn set_status(&self, new_status: McpServerStatus) {
+        *self.status.write().await = new_status.clone();
+        let _ = self.app.emit("mcp://status", new_status);
     }
 }
 

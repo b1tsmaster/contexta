@@ -240,6 +240,13 @@ impl LlmRuntime {
             return Err(msg);
         }
 
+        {
+            let guard = self.inner.lock().await;
+            if guard.stopping_intentionally {
+                return Ok(());
+            }
+        }
+
         let model_name = Path::new(&model_path)
             .file_stem()
             .and_then(|s| s.to_str())

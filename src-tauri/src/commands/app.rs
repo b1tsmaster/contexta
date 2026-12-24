@@ -63,3 +63,14 @@ pub fn exit_app(app: tauri::AppHandle, state: State<'_, AppState>) {
     state.llm.force_kill_sync();
     app.exit(0);
 }
+
+#[tauri::command]
+pub fn show_main_window(app: tauri::AppHandle) {
+    crate::tray::hide_tray_window(&app);
+    crate::tray::show_main_window(&app);
+}
+
+#[tauri::command]
+pub fn hide_tray_window(app: tauri::AppHandle) {
+    crate::tray::hide_tray_window(&app);
+}

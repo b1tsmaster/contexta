@@ -61,6 +61,17 @@ pub async fn mcp_server_status(state: State<'_, AppState>) -> Result<McpServerSt
 }
 
 #[tauri::command]
+pub async fn mcp_server_start(state: State<'_, AppState>) -> Result<(), CmdError> {
+    state.mcp_http.start().await.map_err(CmdError::internal)
+}
+
+#[tauri::command]
+pub async fn mcp_server_stop(state: State<'_, AppState>) -> Result<(), CmdError> {
+    state.mcp_http.stop().await;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn get_mcp_snippets() -> Result<McpSnippets, CmdError> {
     let mcp = find_mcp_path();
     let escaped = mcp.replace('\\', "\\\\");

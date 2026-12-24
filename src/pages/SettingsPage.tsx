@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import clsx from 'clsx';
 import { api } from '../lib/api';
@@ -46,6 +47,16 @@ export function SettingsPage() {
     void api.mcpServerStatus().then(setMcpStatus);
     void refreshLlm();
     void refreshAssets();
+
+    let unlistenMcp: (() => void) | undefined;
+    void listen<McpServerStatus>('mcp://status', (e) => {
+      setMcpStatus(e.payload);
+    }).then((fn) => {
+      unlistenMcp = fn;
+    });
+    return () => {
+      unlistenMcp?.();
+    };
   }, [refreshLlm, refreshAssets]);
 
   const handleSave = async () => {
