@@ -12,7 +12,7 @@ import {
 } from '../lib/markdownCodec';
 import type { ReadDocResponse } from '../lib/types';
 import { useUiStore } from '../store/ui';
-import { CircleCloseBtn } from '../components/ui/CircleCloseBtn';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { TitleBar } from '../components/TitleBar';
 
 export function DocPage() {
@@ -29,24 +29,18 @@ export function DocPage() {
 
   const [doc, setDoc] = useState<ReadDocResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<'synced' | 'modified' | 'saving' | 'error'>(
-    'synced',
-  );
 
   uriRef.current = uri;
 
   const persistIfDirty = useCallback(async () => {
     if (!dirtyRef.current || !editorRef.current || !uriRef.current) return;
-    setSaveState('saving');
     try {
       const nextBody = htmlToMarkdown(editorRef.current);
       const nextRaw = joinFrontmatter(frontmatterRef.current, nextBody);
       await api.writeDocRaw(uriRef.current, nextRaw);
       dirtyRef.current = false;
-      setSaveState('synced');
     } catch (e) {
       console.error('Failed to save document on close:', e);
-      setSaveState('error');
     }
   }, []);
 
@@ -59,7 +53,6 @@ export function DocPage() {
     let cancelled = false;
     setError(null);
     dirtyRef.current = false;
-    setSaveState('synced');
 
     void api
       .readDoc(uri)
@@ -148,44 +141,24 @@ export function DocPage() {
   const handleInput = () => {
     if (!dirtyRef.current) {
       dirtyRef.current = true;
-      setSaveState('modified');
     }
   };
-
-  const statusDot =
-    saveState === 'modified'
-      ? 'bg-amber-400'
-      : saveState === 'saving'
-        ? 'bg-blue-500 animate-pulse'
-        : saveState === 'error'
-          ? 'bg-red-500'
-          : 'bg-emerald-500';
-
-  const statusText =
-    saveState === 'modified'
-      ? tr.saveModified
-      : saveState === 'saving'
-        ? tr.saveSaving
-        : saveState === 'error'
-          ? tr.saveError
-          : tr.saveSynced;
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-zinc-900 dark:bg-[#161920] dark:text-slate-100">
       <TitleBar
         borderBottom={false}
         left={
-          <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-            <span className={clsx('inline-block h-1.5 w-1.5 rounded-full', statusDot)} />
-            <span>{statusText}</span>
-          </div>
-        }
-        right={
-          <CircleCloseBtn
+          <button
+            type="button"
             onClick={() => void handleClose()}
             title={tr.close}
-            className="h-[34px] w-[34px]"
-          />
+            aria-label={tr.close}
+            className="flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <ArrowLeftIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            <span>{tr.backHome}</span>
+          </button>
         }
       />
 

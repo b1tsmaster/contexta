@@ -7,6 +7,7 @@ import { useUiStore } from './store/ui';
 import { UpdateModal } from './components/UpdateModal';
 import { HomePage } from './pages/HomePage';
 import { DocPage } from './pages/DocPage';
+import { ScopeDetailPage } from './pages/ScopeDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
 import './App.css';
 
@@ -68,6 +69,7 @@ function AppShell() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/doc" element={<DocPage />} />
+        <Route path="/scope" element={<ScopeDetailPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
