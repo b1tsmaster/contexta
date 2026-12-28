@@ -5,6 +5,7 @@ import type { DocMeta, ProjectView, RepoView } from './types';
 export type KnowledgeBlockKind =
   | 'project_self'
   | 'repo'
+  | 'foundation_skills'
   | 'foundation_preferences'
   | 'foundation_knowledge';
 
@@ -13,6 +14,7 @@ export interface KnowledgeBlock {
    * Globally stable unique ID passed directly as TreemapItem.id:
    * - Project self docs:   'project:<slug>'
    * - Linked repository:   'repo:<repo.id>'
+   * - Foundation skills:   'foundation:skills'
    * - Foundation prefs:    'foundation:preferences'
    * - Foundation knowledge:'foundation:knowledge'
    */
@@ -94,7 +96,7 @@ export function sortDocsDeterministically(docs: readonly DocMeta[]): DocMeta[] {
   });
 }
 
-/** Load and assemble the two foundation blocks (preferences + general knowledge). */
+/** Load and assemble the two Knowledge & Skills blocks (skills + knowledge). */
 export async function loadFoundationBlocks(lang?: string): Promise<KnowledgeBlock[]> {
   const tr = t(lang);
   const rawDocs = await api.listDocs('foundation');
@@ -102,12 +104,12 @@ export async function loadFoundationBlocks(lang?: string): Promise<KnowledgeBloc
     (d) => d.uri !== 'ctx://foundation/README.md',
   );
 
-  const prefsDocs: DocMeta[] = [];
+  const skillsDocs: DocMeta[] = [];
   const knowledgeDocs: DocMeta[] = [];
 
   for (const doc of active) {
-    if (doc.uri.startsWith('ctx://foundation/preferences/')) {
-      prefsDocs.push(doc);
+    if (doc.uri.startsWith('ctx://foundation/skills/')) {
+      skillsDocs.push(doc);
     } else {
       knowledgeDocs.push(doc);
     }
@@ -115,13 +117,13 @@ export async function loadFoundationBlocks(lang?: string): Promise<KnowledgeBloc
 
   return [
     {
-      id: 'foundation:preferences',
-      kind: 'foundation_preferences',
-      title: tr.foundationPrefsTitle,
+      id: 'foundation:skills',
+      kind: 'foundation_skills',
+      title: tr.foundationSkillsTitle,
       dotTone: 'amber',
       isDraftBlock: false,
-      docs: sortDocsDeterministically(prefsDocs),
-      detailRoute: '/scope?kind=foundation&group=preferences',
+      docs: sortDocsDeterministically(skillsDocs),
+      detailRoute: '/scope?kind=foundation&group=skills',
     },
     {
       id: 'foundation:knowledge',

@@ -83,6 +83,11 @@ export interface ReadDocResponse {
   body: string;
 }
 
+export interface ImportFilesResult {
+  imported: DocMeta[];
+  skipped: string[];
+}
+
 export interface SearchHit {
   uri: string;
   title: string;

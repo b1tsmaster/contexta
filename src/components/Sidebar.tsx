@@ -64,7 +64,7 @@ export function Sidebar() {
       <nav className="flex-1 overflow-y-auto px-2.5 space-y-4">
         <div>
           <NavLink to="/foundation" className={linkClass}>
-            <span>🧱 基石层</span>
+            <span>🧱 知识技能</span>
           </NavLink>
         </div>
 

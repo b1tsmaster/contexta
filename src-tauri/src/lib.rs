@@ -132,6 +132,7 @@ pub fn run() {
             commands::docs::write_doc_raw,
             commands::docs::reveal_doc,
             commands::docs::search,
+            commands::docs::import_foundation_files,
             commands::wall::get_wall,
             commands::wall::mark_wall_viewed,
             commands::inbox::list_todos,

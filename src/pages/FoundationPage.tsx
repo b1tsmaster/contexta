@@ -31,8 +31,8 @@ export function FoundationPage() {
     <div className="flex h-screen flex-col">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h1 className="text-lg font-semibold">🧱 基石层</h1>
-          <p className="text-xs text-slate-400">所有项目共享的个人偏好与通用知识</p>
+          <h1 className="text-lg font-semibold">🧱 知识技能</h1>
+          <p className="text-xs text-slate-400">所有项目共享的技能与通用知识</p>
         </div>
         <button
           onClick={() => setOpenUri('ctx://foundation/preferences/coding-style.md')}

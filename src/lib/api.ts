@@ -3,6 +3,7 @@ import type {
   AppInfo,
   Config,
   DocMeta,
+  ImportFilesResult,
   Layer,
   LlmStatus,
   LocalAssetsStatus,
@@ -47,6 +48,8 @@ export const api = {
   readDoc: (uri: string) => invoke<ReadDocResponse>('read_doc', { uri }),
   writeDocRaw: (uri: string, raw: string) =>
     invoke<DocMeta>('write_doc_raw', { uri, raw }),
+  importFoundationFiles: (section: 'skills' | 'knowledge', paths: string[]) =>
+    invoke<ImportFilesResult>('import_foundation_files', { section, paths }),
   revealDoc: (uri: string) => invoke<void>('reveal_doc', { uri }),
   search: (query: string, scopes: string[], cwd?: string) =>
     invoke<SearchHit[]>('search', { query, scopes, cwd }),

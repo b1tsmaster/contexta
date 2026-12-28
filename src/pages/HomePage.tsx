@@ -17,6 +17,7 @@ import { ProjectSwitcher } from '../components/ProjectSwitcher';
 import { TodoBell } from '../components/TodoBell';
 import { TitleBar } from '../components/TitleBar';
 import { TreemapBlockCard } from '../components/home/TreemapBlockCard';
+import { FoundationSplitView } from '../components/home/FoundationSplitView';
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -211,7 +212,13 @@ export function HomePage() {
       />
 
       <main className="flex flex-1 flex-col overflow-hidden px-7 pb-6 pt-5">
-        {!isFoundation && isEmptyProject ? (
+        {isFoundation ? (
+          <FoundationSplitView
+            blocks={blocks}
+            lang={config?.ui.language}
+            onImported={() => void loadBlocks()}
+          />
+        ) : isEmptyProject ? (
           <div className="flex flex-1 items-center justify-center">
             <div className="flex w-full max-w-[520px] flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F3F5F8]/80 px-8 py-14 text-center dark:border-slate-700 dark:bg-slate-900/50">
               <div className="text-[15px] font-bold text-zinc-700 dark:text-slate-200">

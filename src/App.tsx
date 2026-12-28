@@ -5,6 +5,7 @@ import { useProjectsStore } from './store/projects';
 import { useLlmStore } from './store/llm';
 import { useUiStore } from './store/ui';
 import { UpdateModal } from './components/UpdateModal';
+import { CommandPalette } from './components/CommandPalette';
 import { HomePage } from './pages/HomePage';
 import { DocPage } from './pages/DocPage';
 import { ScopeDetailPage } from './pages/ScopeDetailPage';
@@ -73,6 +74,7 @@ function AppShell() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <CommandPalette />
       <UpdateModal />
     </>
   );

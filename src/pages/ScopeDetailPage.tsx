@@ -55,14 +55,16 @@ export function ScopeDetailPage() {
   const title = useMemo(() => {
     if (kind === 'repo') return repo?.name ?? repoId;
     if (kind === 'project') return project?.name ?? projectSlug;
-    return foundationGroup === 'preferences'
-      ? tr.foundationPrefsTitle
-      : tr.foundationKnowledgeTitle;
+    if (foundationGroup === 'skills') return tr.foundationSkillsTitle;
+    if (foundationGroup === 'preferences') return tr.foundationPrefsTitle;
+    return tr.foundationKnowledgeTitle;
   }, [kind, repo, repoId, project, projectSlug, foundationGroup, tr]);
 
   const dotClass = useMemo(() => {
     if (kind === 'project') return 'bg-blue-500';
-    if (kind === 'foundation' && foundationGroup === 'preferences') return 'bg-amber-500';
+    if (kind === 'foundation' && (foundationGroup === 'skills' || foundationGroup === 'preferences')) {
+      return 'bg-amber-500';
+    }
     if (kind === 'foundation') return 'bg-blue-500';
     return 'bg-emerald-500';
   }, [kind, foundationGroup]);
@@ -82,9 +84,11 @@ export function ScopeDetailPage() {
           (d) => d.uri !== 'ctx://foundation/README.md',
         );
         const filtered =
-          foundationGroup === 'preferences'
-            ? active.filter((d) => d.uri.startsWith('ctx://foundation/preferences/'))
-            : active.filter((d) => !d.uri.startsWith('ctx://foundation/preferences/'));
+          foundationGroup === 'skills'
+            ? active.filter((d) => d.uri.startsWith('ctx://foundation/skills/'))
+            : foundationGroup === 'preferences'
+              ? active.filter((d) => d.uri.startsWith('ctx://foundation/preferences/'))
+              : active.filter((d) => !d.uri.startsWith('ctx://foundation/skills/'));
         setDocs(sortDocsDeterministically(filtered));
       } else {
         setDocs([]);

@@ -62,7 +62,7 @@ export function TodoCard({ todo, onOpenUri, onResolved }: TodoCardProps) {
 
       {todo.type === 'foundation_proposal' && (
         <div className="mt-3 flex items-center gap-2 text-xs">
-          <span className="shrink-0 text-slate-500">基石层目标路径：</span>
+          <span className="shrink-0 text-slate-500">知识技能目标路径：</span>
           <input
             value={targetPath}
             onChange={(e) => setTargetPath(e.target.value)}
@@ -85,7 +85,7 @@ export function TodoCard({ todo, onOpenUri, onResolved }: TodoCardProps) {
               onClick={() => void act('accept', { target_path: targetPath })}
               className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              确认移入基石层
+              确认移入知识技能
             </button>
             <button
               disabled={busy}

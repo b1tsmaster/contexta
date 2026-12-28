@@ -37,6 +37,7 @@ impl Home {
             self.root.clone(),
             self.foundation_dir(),
             self.foundation_dir().join("preferences"),
+            self.foundation_dir().join("skills"),
             self.foundation_dir().join("knowledge"),
             self.projects_dir(),
             self.repos_dir(),
@@ -55,10 +56,10 @@ impl Home {
         let readme = self.foundation_dir().join("README.md");
         if !readme.exists() {
             let doc = Doc::new_template(
-                "基石层",
+                "知识技能",
                 "overview",
                 "foundation",
-                "所有项目共享的通用知识与个人偏好说明",
+                "所有项目共享的通用知识与技能说明",
                 templates::FOUNDATION_README,
             );
             write_atomic(&readme, doc.to_string_formatted().as_bytes())?;
