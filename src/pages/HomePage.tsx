@@ -131,7 +131,7 @@ export function HomePage() {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isEmptyProject]);
+  }, [isFoundation, isEmptyProject]);
 
   const rects = useMemo(() => {
     if (canvasSize.width <= 0 || canvasSize.height <= 0 || blocks.length === 0) {
