@@ -34,6 +34,9 @@ pub fn resolve_todo(
     }
 
     if !outcome.changed_uris.is_empty() {
+        state
+            .index
+            .notify_docs_changed(outcome.changed_uris.clone());
         if let Ok(reg) = Registry::load(&state.home) {
             invalidate_all_wall_caches(&state.home, &reg);
         }

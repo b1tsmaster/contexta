@@ -69,3 +69,9 @@ impl From<serde_yml::Error> for CoreError {
         CoreError::Internal(e.to_string())
     }
 }
+
+impl From<rusqlite::Error> for CoreError {
+    fn from(e: rusqlite::Error) -> Self {
+        CoreError::Internal(format!("SQLite 错误: {e}"))
+    }
+}

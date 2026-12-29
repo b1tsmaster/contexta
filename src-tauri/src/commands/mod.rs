@@ -1,6 +1,7 @@
 pub mod app;
 pub mod docs;
 pub mod inbox;
+pub mod index;
 pub mod llm;
 pub mod mcp;
 pub mod registry;

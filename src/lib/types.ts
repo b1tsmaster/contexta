@@ -74,6 +74,8 @@ export interface DocMeta {
   created?: string;
   updated?: string;
   related: string[];
+  code_refs?: string[];
+  replaced_by?: string;
   path: string;
 }
 
@@ -206,4 +208,46 @@ export interface UpdateInfo {
   newVersion?: string;
   body?: string;
   message?: string;
+}
+
+export interface RepoIndexStatus {
+  repoId: string;
+  codeStatus: 'none' | 'building' | 'ready' | 'error';
+  files: number;
+  symbols: number;
+  codeIndexed?: string;
+  error?: string;
+}
+
+export interface IndexStatus {
+  dbPath: string;
+  dbSizeBytes: number;
+  schemaVersion: number;
+  available: boolean;
+  message?: string;
+  repos: RepoIndexStatus[];
+  docs: number;
+  edges: number;
+}
+
+export interface IndexProgress {
+  repoId: string;
+  phase: 'discover' | 'parse' | 'resolve';
+  done: number;
+  total: number;
+}
+
+export interface RelatedNode {
+  key: string;
+  kind: string;
+  name: string;
+  repoId?: string;
+  uri?: string;
+  path?: string;
+  line?: number;
+  summary?: string;
+  via: string[];
+  depth: number;
+  score: number;
+  confidence: number;
 }

@@ -68,6 +68,7 @@ pub fn write_doc_raw(
     let store = Store::new(&state.home, &reg);
     let parsed = Uri::parse(&uri)?;
     let meta = store.write_raw(&parsed, &raw, "user")?;
+    state.index.notify_docs_changed(vec![uri.clone()]);
     invalidate_all_wall_caches(&state.home, &reg);
     let _ = app.emit("kb://changed", json!({ "uris": [uri] }));
     Ok(meta)
@@ -90,6 +91,12 @@ pub fn search(
 ) -> Result<Vec<SearchHit>, CmdError> {
     let reg = Registry::load(&state.home)?;
     let cwd_path = cwd.as_deref().map(Path::new);
+    if let Some(idx) = state.index.handle() {
+        let scope = contexta_core::index::query::SearchScope::from_registry(&reg, &scopes, cwd_path);
+        if let Ok(hits) = idx.search_docs(&query, &scope, 30) {
+            return Ok(hits);
+        }
+    }
     search_docs(&state.home, &reg, &query, &scopes, cwd_path, 30).map_err(CmdError::from)
 }
 
@@ -206,6 +213,7 @@ pub fn import_foundation_files(
     }
 
     if !imported.is_empty() {
+        state.index.notify_docs_changed(changed_uris.clone());
         invalidate_all_wall_caches(&state.home, &reg);
         let _ = app.emit("kb://changed", json!({ "uris": changed_uris }));
     }

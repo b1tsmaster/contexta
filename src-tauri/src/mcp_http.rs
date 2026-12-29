@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use contexta_core::config::Config;
-use contexta_core::mcp_tools::handle_jsonrpc;
+use contexta_core::index::IndexHandle;
+use contexta_core::mcp_tools::{handle_jsonrpc, ToolCtx};
 use contexta_core::paths::Home;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -28,15 +29,17 @@ struct McpRuntime {
 #[derive(Clone)]
 pub struct EmbeddedMcpServer {
     home: Home,
+    index: Option<Arc<IndexHandle>>,
     app: AppHandle,
     status: Arc<RwLock<McpServerStatus>>,
     runtime: Arc<Mutex<McpRuntime>>,
 }
 
 impl EmbeddedMcpServer {
-    pub fn new(home: Home, app: AppHandle) -> Self {
+    pub fn new(home: Home, index: Option<Arc<IndexHandle>>, app: AppHandle) -> Self {
         Self {
             home,
+            index,
             app,
             status: Arc::new(RwLock::new(McpServerStatus {
                 running: false,
@@ -91,6 +94,7 @@ impl EmbeddedMcpServer {
 
         let (tx, mut rx) = oneshot::channel::<()>();
         let home = self.home.clone();
+        let index = self.index.clone();
         let me = self.clone();
         let task = tauri::async_runtime::spawn(async move {
             loop {
@@ -104,8 +108,9 @@ impl EmbeddedMcpServer {
                             continue;
                         };
                         let h = home.clone();
+                        let idx = index.clone();
                         tauri::async_runtime::spawn(async move {
-                            let _ = handle_conn(stream, h).await;
+                            let _ = handle_conn(stream, h, idx).await;
                         });
                     }
                 }
@@ -155,7 +160,11 @@ impl EmbeddedMcpServer {
     }
 }
 
-async fn handle_conn(mut stream: TcpStream, home: Home) -> std::io::Result<()> {
+async fn handle_conn(
+    mut stream: TcpStream,
+    home: Home,
+    index: Option<Arc<IndexHandle>>,
+) -> std::io::Result<()> {
     let mut buf = Vec::with_capacity(4096);
     let mut tmp = [0u8; 4096];
 
@@ -221,7 +230,8 @@ async fn handle_conn(mut stream: TcpStream, home: Home) -> std::io::Result<()> {
             }
         };
 
-        let resp_opt = tokio::task::spawn_blocking(move || handle_jsonrpc(&home, &req_val))
+        let tool_ctx = ToolCtx::new(home, index);
+        let resp_opt = tokio::task::spawn_blocking(move || handle_jsonrpc(&tool_ctx, &req_val))
             .await
             .ok()
             .flatten();

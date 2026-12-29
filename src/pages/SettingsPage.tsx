@@ -6,7 +6,14 @@ import clsx from 'clsx';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
 import { applyUiPreferences, FONT_OPTIONS } from '../lib/theme';
-import type { AppInfo, Config, McpServerStatus, McpSnippets } from '../lib/types';
+import type {
+  AppInfo,
+  Config,
+  IndexProgress,
+  IndexStatus,
+  McpServerStatus,
+  McpSnippets,
+} from '../lib/types';
 import { useLlmStore } from '../store/llm';
 import { useUiStore } from '../store/ui';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
@@ -35,6 +42,9 @@ export function SettingsPage() {
   const [cfg, setCfg] = useState<Config | null>(storeConfig);
   const [snippets, setSnippets] = useState<McpSnippets | null>(null);
   const [mcpStatus, setMcpStatus] = useState<McpServerStatus | null>(null);
+  const [indexStatus, setIndexStatus] = useState<IndexStatus | null>(null);
+  const [indexProgress, setIndexProgress] = useState<Record<string, IndexProgress>>({});
+  const [indexBusy, setIndexBusy] = useState(false);
   const [mcpPortInput, setMcpPortInput] = useState('47315');
   const [llmPortInput, setLlmPortInput] = useState('0');
   const [mcpBusy, setMcpBusy] = useState(false);
@@ -73,17 +83,38 @@ export function SettingsPage() {
     });
     void api.getMcpSnippets().then(setSnippets);
     void api.mcpServerStatus().then(setMcpStatus);
+    void api.indexStatus().then(setIndexStatus);
     void refreshLlm();
     void refreshAssets();
 
     let unlistenMcp: (() => void) | undefined;
+    let unlistenIdxProg: (() => void) | undefined;
+    let unlistenIdxReady: (() => void) | undefined;
     void listen<McpServerStatus>('mcp://status', (e) => {
       setMcpStatus(e.payload);
     }).then((fn) => {
       unlistenMcp = fn;
     });
+    void listen<IndexProgress>('index://progress', (e) => {
+      setIndexProgress((prev) => ({ ...prev, [e.payload.repoId]: e.payload }));
+    }).then((fn) => {
+      unlistenIdxProg = fn;
+    });
+    void listen<{ repoId: string }>('index://ready', (e) => {
+      setIndexProgress((prev) => {
+        const next = { ...prev };
+        delete next[e.payload.repoId];
+        return next;
+      });
+      void api.indexStatus().then(setIndexStatus);
+      setIndexBusy(false);
+    }).then((fn) => {
+      unlistenIdxReady = fn;
+    });
     return () => {
       unlistenMcp?.();
+      unlistenIdxProg?.();
+      unlistenIdxReady?.();
     };
   }, [refreshLlm, refreshAssets]);
 
@@ -764,6 +795,124 @@ export function SettingsPage() {
                     <option value="in_repo">{tr.storageInRepo}</option>
                   </select>
                 </div>
+              </div>
+            </section>
+
+            {/* Group 4: Relation Index */}
+            <section className="space-y-1.5">
+              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+                {tr.groupIndex}
+              </div>
+              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 text-[13px] font-medium">
+                      <span
+                        className={clsx(
+                          'inline-block h-2 w-2 rounded-full',
+                          indexStatus?.available ? 'bg-emerald-500' : 'bg-amber-400',
+                        )}
+                      />
+                      <span>{tr.indexDbLabel}</span>
+                      {indexStatus && (
+                        <span className="font-mono text-[11px] font-normal text-[#8B929E] dark:text-slate-400">
+                          v{indexStatus.schemaVersion} ·{' '}
+                          {indexStatus.dbSizeBytes >= 1024 * 1024
+                            ? `${(indexStatus.dbSizeBytes / 1024 / 1024).toFixed(1)} MB`
+                            : `${(indexStatus.dbSizeBytes / 1024).toFixed(0)} KB`}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 truncate font-mono text-[11px] text-[#8B929E] dark:text-slate-400">
+                      {indexStatus?.available
+                        ? tr.indexStats
+                            .replace('{docs}', String(indexStatus.docs))
+                            .replace('{edges}', String(indexStatus.edges))
+                        : indexStatus?.message || tr.indexUnavailable}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={indexBusy}
+                    onClick={() => {
+                      setIndexBusy(true);
+                      void api.rebuildIndex().catch(() => setIndexBusy(false));
+                    }}
+                    className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    {tr.indexRebuildAll}
+                  </button>
+                </div>
+
+                {indexStatus && indexStatus.repos.length > 0 ? (
+                  indexStatus.repos.map((r) => {
+                    const prog = indexProgress[r.repoId];
+                    const statusLabel =
+                      prog && prog.total > 0
+                        ? `${tr.indexStatusBuilding} ${Math.round((prog.done / prog.total) * 100)}%`
+                        : r.codeStatus === 'ready'
+                          ? tr.indexStatusReady
+                          : r.codeStatus === 'building'
+                            ? tr.indexStatusBuilding
+                            : r.codeStatus === 'error'
+                              ? tr.indexStatusError
+                              : tr.indexStatusNone;
+                    return (
+                      <div
+                        key={r.repoId}
+                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-[13px] font-medium">
+                            <span
+                              className={clsx(
+                                'inline-block h-1.5 w-1.5 rounded-full',
+                                r.codeStatus === 'ready'
+                                  ? 'bg-emerald-500'
+                                  : r.codeStatus === 'building' || prog
+                                    ? 'animate-pulse bg-blue-500'
+                                    : r.codeStatus === 'error'
+                                      ? 'bg-red-500'
+                                      : 'bg-slate-300',
+                              )}
+                            />
+                            <span className="font-mono text-xs">{r.repoId}</span>
+                            <span className="text-[11px] font-normal text-[#8B929E] dark:text-slate-400">
+                              {statusLabel}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[#8B929E] dark:text-slate-400">
+                            {r.error
+                              ? r.error
+                              : tr.indexRepoStats
+                                  .replace('{files}', String(r.files))
+                                  .replace('{symbols}', String(r.symbols))}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void api.openContextaignore(r.repoId)}
+                            className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {tr.indexIgnoreFile}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void api.rebuildIndex(r.repoId)}
+                            className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {tr.indexRebuildRepo}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="px-5 py-3 text-xs text-[#8B929E] dark:text-slate-400">
+                    {tr.indexNoRepos}
+                  </div>
+                )}
               </div>
             </section>
           </div>

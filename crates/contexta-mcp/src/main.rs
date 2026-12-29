@@ -2,7 +2,8 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use anyhow::Result;
-use contexta_core::mcp_tools::handle_jsonrpc;
+use contexta_core::index::IndexHandle;
+use contexta_core::mcp_tools::{handle_jsonrpc, ToolCtx};
 use contexta_core::Home;
 use serde_json::{json, Value};
 
@@ -38,6 +39,17 @@ fn main() -> Result<()> {
 
     tracing::info!("contexta-mcp started, home={}", home.root.display());
 
+    // Open relation index without quick_check (fast startup; app handles corruption recovery)
+    let index = match IndexHandle::open(&home, false, "mcp") {
+        Ok(h) => Some(h),
+        Err(e) => {
+            tracing::warn!("Relation index unavailable in MCP process, running degraded: {e}");
+            contexta_core::index::db::mark_corrupt_for_app(&home);
+            None
+        }
+    };
+    let tool_ctx = ToolCtx::new(home.clone(), index);
+
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
@@ -67,7 +79,7 @@ fn main() -> Result<()> {
             }
         };
 
-        if let Some(resp) = handle_jsonrpc(&home, &req) {
+        if let Some(resp) = handle_jsonrpc(&tool_ctx, &req) {
             write_json_line(&mut out, &resp)?;
         }
     }

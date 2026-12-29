@@ -4,6 +4,7 @@ import type {
   Config,
   DocMeta,
   ImportFilesResult,
+  IndexStatus,
   Layer,
   LlmStatus,
   LocalAssetsStatus,
@@ -11,6 +12,7 @@ import type {
   McpSnippets,
   ProjectView,
   ReadDocResponse,
+  RelatedNode,
   RepoView,
   SearchHit,
   Todo,
@@ -74,6 +76,22 @@ export const api = {
   mcpServerStatus: () => invoke<McpServerStatus>('mcp_server_status'),
   mcpServerStart: () => invoke<void>('mcp_server_start'),
   mcpServerStop: () => invoke<void>('mcp_server_stop'),
+
+  indexStatus: () => invoke<IndexStatus>('index_status'),
+  rebuildIndex: (repoId?: string) => invoke<void>('rebuild_index', { repoId }),
+  getRelated: (
+    target: string,
+    opts?: {
+      direction?: 'out' | 'in' | 'both';
+      relations?: string[];
+      depth?: number;
+      minConfidence?: number;
+      limit?: number;
+      cwd?: string;
+    },
+  ) => invoke<RelatedNode[]>('get_related', { target, opts }),
+  openContextaignore: (repoId: string) =>
+    invoke<void>('open_contextaignore', { repoId }),
 
   updaterStatus: () => invoke<UpdateInfo>('updater_status'),
   checkForUpdate: () => invoke<UpdateInfo>('check_for_update'),

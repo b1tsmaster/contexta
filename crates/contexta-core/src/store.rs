@@ -26,6 +26,7 @@ pub struct WriteInput {
     pub summary: Option<String>,
     pub terms: Option<Vec<String>>,
     pub tags: Option<Vec<String>>,
+    pub code_refs: Option<Vec<String>>,
     pub status: Option<String>,
     pub author: String,
     pub base_updated: Option<String>,
@@ -227,6 +228,9 @@ impl<'a> Store<'a> {
             if let Some(tags) = input.tags {
                 old.meta.tags = tags;
             }
+            if let Some(code_refs) = input.code_refs {
+                old.meta.code_refs = code_refs;
+            }
             if let Some(status) = input.status {
                 old.meta.status = status;
             }
@@ -257,6 +261,7 @@ impl<'a> Store<'a> {
             d.meta.summary = summary;
             d.meta.terms = input.terms.unwrap_or_default();
             d.meta.tags = input.tags.unwrap_or_default();
+            d.meta.code_refs = input.code_refs.unwrap_or_default();
             d.meta.status = input.status.unwrap_or_else(|| "active".to_string());
             d.meta.generality = default_gen.to_string();
             d.meta.author = Some(input.author);
@@ -314,6 +319,7 @@ impl<'a> Store<'a> {
     ) -> Result<()> {
         let mut doc = self.read(uri)?;
         doc.meta.status = "deprecated".to_string();
+        doc.meta.replaced_by = replaced_by.map(|r| r.to_string());
         doc.meta.author = Some(author.to_string());
         doc.meta.updated = Some(now_rfc3339());
         let banner = match replaced_by {
@@ -349,10 +355,10 @@ impl<'a> Store<'a> {
         scopes
     }
 
-    /// Replace all occurrences of `old_uri` with `new_uri` in `related` and body across the entire KB.
-    /// Returns the number of documents modified.
-    pub fn rewrite_uri_references(&self, old_uri: &str, new_uri: &str) -> Result<usize> {
-        let mut changed = 0usize;
+    /// Replace all occurrences of `old_uri` with `new_uri` in `related`, `replaced_by` and body across the entire KB.
+    /// Returns the list of modified document URIs.
+    pub fn rewrite_uri_references_with_uris(&self, old_uri: &str, new_uri: &str) -> Result<Vec<String>> {
+        let mut changed = Vec::new();
         for uri in self.all_doc_uris() {
             if uri.to_string() == old_uri || uri.to_string() == new_uri {
                 continue;
@@ -367,16 +373,26 @@ impl<'a> Store<'a> {
                     modified = true;
                 }
             }
+            if doc.meta.replaced_by.as_deref() == Some(old_uri) {
+                doc.meta.replaced_by = Some(new_uri.to_string());
+                modified = true;
+            }
             if doc.body.contains(old_uri) {
                 doc.body = doc.body.replace(old_uri, new_uri);
                 modified = true;
             }
             if modified {
                 self.write_doc_exact(&uri, &doc)?;
-                changed += 1;
+                changed.push(uri.to_string());
             }
         }
         Ok(changed)
+    }
+
+    /// Replace all occurrences of `old_uri` with `new_uri` in `related` and body across the entire KB.
+    /// Returns the number of documents modified.
+    pub fn rewrite_uri_references(&self, old_uri: &str, new_uri: &str) -> Result<usize> {
+        Ok(self.rewrite_uri_references_with_uris(old_uri, new_uri)?.len())
     }
 }
 

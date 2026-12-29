@@ -124,6 +124,7 @@ pub fn delete_project(
     slug: String,
 ) -> Result<(), CmdError> {
     Registry::delete_project(&state.home, &slug)?;
+    state.index.notify_registry_changed();
     let _ = app.emit("registry://changed", json!({}));
     Ok(())
 }
@@ -132,6 +133,7 @@ pub fn delete_project(
 pub fn add_repo(
     app: AppHandle,
     state: State<'_, AppState>,
+    watcher: State<'_, crate::watcher::WatcherHandle>,
     path: String,
     project: Option<String>,
 ) -> Result<RepoView, CmdError> {
@@ -139,6 +141,9 @@ pub fn add_repo(
     if outcome.needs_init {
         state.jobs.enqueue_repo_init(outcome.repo.id.clone());
     }
+    watcher.refresh_watched_repos(&state.home);
+    state.index.notify_registry_changed();
+    state.index.enqueue_reconcile_repo(outcome.repo.id.clone());
     let todos = list_pending(&state.home).unwrap_or_default();
     let _ = app.emit("registry://changed", json!({}));
     Ok(to_repo_view(&state, &outcome.repo, &todos))
@@ -152,6 +157,7 @@ pub fn remove_repo(
     delete_local: bool,
 ) -> Result<(), CmdError> {
     Registry::remove_repo(&state.home, &id, delete_local)?;
+    state.index.notify_registry_changed();
     let _ = app.emit("registry://changed", json!({}));
     Ok(())
 }
@@ -164,6 +170,7 @@ pub fn attach_repo(
     repo_id: String,
 ) -> Result<(), CmdError> {
     Registry::attach_repo(&state.home, &project, &repo_id)?;
+    state.index.notify_registry_changed();
     let _ = app.emit("registry://changed", json!({}));
     Ok(())
 }
@@ -176,6 +183,7 @@ pub fn detach_repo(
     repo_id: String,
 ) -> Result<(), CmdError> {
     Registry::detach_repo(&state.home, &project, &repo_id)?;
+    state.index.notify_registry_changed();
     let _ = app.emit("registry://changed", json!({}));
     Ok(())
 }
@@ -188,6 +196,7 @@ pub fn move_repo_storage(
     to: String,
 ) -> Result<(), CmdError> {
     Registry::move_storage(&state.home, &id, &to)?;
+    state.index.notify_registry_changed();
     let _ = app.emit("registry://changed", json!({}));
     Ok(())
 }

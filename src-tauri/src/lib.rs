@@ -1,4 +1,5 @@
 mod commands;
+mod index_worker;
 mod jobs;
 mod llm;
 mod mcp_http;
@@ -11,6 +12,7 @@ use contexta_core::config::Config;
 use contexta_core::paths::Home;
 use tauri::{Manager, RunEvent, WindowEvent};
 
+use crate::index_worker::IndexService;
 use crate::jobs::JobQueue;
 use crate::llm::download::DownloadManager;
 use crate::llm::runtime::LlmRuntime;
@@ -65,16 +67,26 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             tray::setup_tray(&handle)?;
+            let index_svc = IndexService::start(home_for_setup.clone(), handle.clone());
             let llm_rt = LlmRuntime::new(home_for_setup.clone(), handle.clone());
             let downloads = DownloadManager::default();
-            let mcp_http = EmbeddedMcpServer::new(home_for_setup.clone(), handle.clone());
+            let mcp_http = EmbeddedMcpServer::new(
+                home_for_setup.clone(),
+                index_svc.handle(),
+                handle.clone(),
+            );
             let updater = UpdaterState::new(handle.clone());
             let job_q = JobQueue::spawn(home_for_setup.clone(), llm_rt.clone(), handle.clone());
-            let watcher_handle =
-                watcher::start_watcher(home_for_setup.clone(), job_q.clone(), handle.clone());
+            let watcher_handle = watcher::start_watcher(
+                home_for_setup.clone(),
+                index_svc.clone(),
+                job_q.clone(),
+                handle.clone(),
+            );
 
             app.manage(AppState {
                 home: home_for_setup.clone(),
+                index: index_svc,
                 llm: llm_rt.clone(),
                 downloads: downloads.clone(),
                 mcp_http: mcp_http.clone(),
@@ -149,6 +161,10 @@ pub fn run() {
             commands::mcp::mcp_server_status,
             commands::mcp::mcp_server_start,
             commands::mcp::mcp_server_stop,
+            commands::index::index_status,
+            commands::index::rebuild_index,
+            commands::index::get_related,
+            commands::index::open_contextaignore,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
@@ -157,6 +173,7 @@ pub fn run() {
         if matches!(event, RunEvent::Exit | RunEvent::ExitRequested { .. }) {
             if let Some(state) = app_handle.try_state::<AppState>() {
                 state.llm.force_kill_sync();
+                state.index.optimize_sync();
                 state.updater.install_patch_on_exit_sync();
             }
         }

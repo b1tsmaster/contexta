@@ -130,7 +130,7 @@ export function HomePage() {
       );
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => ro.disconnect(); 
   }, [isFoundation, isEmptyProject]);
 
   const rects = useMemo(() => {
@@ -203,9 +203,9 @@ export function HomePage() {
               onClick={() => navigate('/settings')}
               title={tr.settings}
               aria-label={tr.settings}
-              className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-transparent text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 active:scale-95 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-transparent text-zinc-600 transition-colors hover:bg-black/6 hover:text-zinc-900 active:scale-95 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
             >
-              <Cog6ToothIcon className="h-[19px] w-[19px]" strokeWidth={1.6} aria-hidden="true" />
+              <Cog6ToothIcon className="h-4.75 w-4.75" strokeWidth={1.6} aria-hidden="true" />
             </button>
           </>
         }
@@ -220,7 +220,7 @@ export function HomePage() {
           />
         ) : isEmptyProject ? (
           <div className="flex flex-1 items-center justify-center">
-            <div className="flex w-full max-w-[520px] flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F3F5F8]/80 px-8 py-14 text-center dark:border-slate-700 dark:bg-slate-900/50">
+            <div className="flex w-full max-w-130 flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F3F5F8]/80 px-8 py-14 text-center dark:border-slate-700 dark:bg-slate-900/50">
               <div className="text-[15px] font-bold text-zinc-700 dark:text-slate-200">
                 {tr.emptyProjectTitle}
               </div>

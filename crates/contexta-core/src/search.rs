@@ -212,7 +212,7 @@ fn resolve_scopes(reg: &Registry, scopes: &[String], cwd: Option<&Path>) -> Vec<
     out
 }
 
-fn build_snippet(body: &str, match_byte_pos: Option<usize>) -> String {
+pub fn make_snippet(body: &str, match_byte_pos: Option<usize>) -> String {
     let chars: Vec<char> = body.chars().collect();
     if chars.is_empty() {
         return String::new();
@@ -225,6 +225,31 @@ fn build_snippet(body: &str, match_byte_pos: Option<usize>) -> String {
     let end = (center + 80).min(chars.len());
     let s: String = chars[start..end].iter().collect();
     s.replace('\n', " ").trim().to_string()
+}
+
+pub fn make_snippet_for_tokens(body: &str, tokens: &[String]) -> String {
+    let body_l = body.to_lowercase();
+    let mut first_match: Option<usize> = None;
+    for tok in tokens {
+        if tok.is_empty() {
+            continue;
+        }
+        if let Some(pos) = body_l.find(&tok.to_lowercase()) {
+            first_match = Some(match first_match {
+                Some(prev) => prev.min(pos),
+                None => pos,
+            });
+        }
+    }
+    make_snippet(body, first_match)
+}
+
+fn build_snippet(body: &str, match_byte_pos: Option<usize>) -> String {
+    make_snippet(body, match_byte_pos)
+}
+
+pub fn resolve_scope_list(reg: &Registry, scopes: &[String], cwd: Option<&Path>) -> Vec<Scope> {
+    resolve_scopes(reg, scopes, cwd)
 }
 
 #[cfg(test)]

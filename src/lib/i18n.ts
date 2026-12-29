@@ -125,6 +125,19 @@ const zh = {
   cmdOpenDataDir: '打开数据目录',
   cmdSwitchProject: '切换到项目：{name}',
   cmdCopied: '已复制到剪贴板',
+  groupIndex: '关系索引',
+  indexDbLabel: '索引数据库',
+  indexUnavailable: '不可用',
+  indexStats: '文档 {docs} · 关系边 {edges}',
+  indexRebuildAll: '全部重建',
+  indexRebuildRepo: '重建',
+  indexIgnoreFile: '忽略规则',
+  indexStatusNone: '未索引',
+  indexStatusBuilding: '索引中',
+  indexStatusReady: '已就绪',
+  indexStatusError: '出错',
+  indexRepoStats: '{files} 文件 · {symbols} 符号',
+  indexNoRepos: '尚未注册任何仓库',
 };
 
 const en: typeof zh = {
@@ -252,6 +265,19 @@ const en: typeof zh = {
   cmdOpenDataDir: 'Open data directory',
   cmdSwitchProject: 'Switch to project: {name}',
   cmdCopied: 'Copied to clipboard',
+  groupIndex: 'Relation Index',
+  indexDbLabel: 'Index Database',
+  indexUnavailable: 'Unavailable',
+  indexStats: '{docs} docs · {edges} edges',
+  indexRebuildAll: 'Rebuild All',
+  indexRebuildRepo: 'Rebuild',
+  indexIgnoreFile: '.contextaignore',
+  indexStatusNone: 'Not indexed',
+  indexStatusBuilding: 'Indexing',
+  indexStatusReady: 'Ready',
+  indexStatusError: 'Error',
+  indexRepoStats: '{files} files · {symbols} symbols',
+  indexNoRepos: 'No repositories registered yet',
 };
 
 export function t(lang?: string): typeof zh {

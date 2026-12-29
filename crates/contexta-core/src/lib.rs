@@ -4,6 +4,7 @@ pub mod doc;
 pub mod error;
 pub mod fsutil;
 pub mod inbox;
+pub mod index;
 pub mod llm;
 pub mod mcp_tools;
 pub mod paths;

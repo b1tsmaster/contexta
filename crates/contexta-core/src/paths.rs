@@ -96,6 +96,18 @@ impl Home {
         self.root.join("runtime.json")
     }
 
+    pub fn index_db_path(&self) -> PathBuf {
+        self.root.join("index.db")
+    }
+
+    pub fn user_dict_path(&self) -> PathBuf {
+        self.root.join("dict.txt")
+    }
+
+    pub fn index_corrupt_marker(&self) -> PathBuf {
+        self.root.join("cache").join("index_corrupt")
+    }
+
     pub fn foundation_dir(&self) -> PathBuf {
         self.root.join("foundation")
     }

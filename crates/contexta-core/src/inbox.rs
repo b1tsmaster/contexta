@@ -349,9 +349,11 @@ pub fn resolve(
             }
 
             // Rewrite all references across the entire KB
-            let rewritten = store.rewrite_uri_references(old_uri_str, &new_uri_str)?;
+            let rewritten_uris = store.rewrite_uri_references_with_uris(old_uri_str, &new_uri_str)?;
+            let rewritten = rewritten_uris.len();
             changed_uris.push(old_uri_str.to_string());
             changed_uris.push(new_uri_str.clone());
+            changed_uris.extend(rewritten_uris);
             note = Some(format!("已移入 {new_uri_str}，改写 {rewritten} 处引用文档"));
         }
         ("foundation_proposal", "reject") => {

@@ -43,6 +43,10 @@ pub struct DocMeta {
     #[serde(default)]
     pub related: Vec<String>,
     #[serde(default)]
+    pub code_refs: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replaced_by: Option<String>,
+    #[serde(default)]
     pub path: String,
 }
 
@@ -80,6 +84,8 @@ impl Doc {
                 created: Some(now.clone()),
                 updated: Some(now),
                 related: Vec::new(),
+                code_refs: Vec::new(),
+                replaced_by: None,
                 path: String::new(),
             },
             extra: Mapping::new(),
@@ -117,6 +123,8 @@ impl Doc {
         let created = pop_string(&mut mapping, "created");
         let updated = pop_string(&mut mapping, "updated");
         let related = pop_string_vec(&mut mapping, "related");
+        let code_refs = pop_string_vec(&mut mapping, "code_refs");
+        let replaced_by = pop_string(&mut mapping, "replaced_by");
 
         Doc {
             meta: DocMeta {
@@ -132,6 +140,8 @@ impl Doc {
                 created,
                 updated,
                 related,
+                code_refs,
+                replaced_by,
                 path: String::new(),
             },
             extra: mapping,
@@ -171,6 +181,14 @@ impl Doc {
         }
         if !self.meta.related.is_empty() {
             m.insert(key("related"), to_yaml_seq(&self.meta.related));
+        }
+        if !self.meta.code_refs.is_empty() {
+            m.insert(key("code_refs"), to_yaml_seq(&self.meta.code_refs));
+        }
+        if let Some(ref rb) = self.meta.replaced_by {
+            if !rb.is_empty() {
+                m.insert(key("replaced_by"), Value::String(rb.clone()));
+            }
         }
         for (k, v) in &self.extra {
             if !m.contains_key(k) {
