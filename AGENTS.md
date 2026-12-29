@@ -10,7 +10,7 @@
 
 - **核心理念**：文件即真相（Markdown + YAML Frontmatter）、AI 主读写、人类做决策与看全局。
   - 外部大模型（Claude Code / Codex / Cursor / Antigravity 等）通过 **MCP 协议**读写知识库；禁止直接写入基石层 `foundation/knowledge/`，须经 `propose_foundation` 提交待办由用户确认。
-  - 本地小模型（`llama-server` + `MiniCPM5-2B-Q4_K_M.gguf`）负责新仓库初始化草稿生成，并为后续后台审查/整理预留 `JobKind`。
+  - 后台模型：支持本地小模型（`llama-server` + `MiniCPM5-2B-Q4_K_M.gguf`）或云端 OpenAI 兼容大模型（`provider = "cloud"`），负责新仓库初始化草稿生成，并为后续后台审查/整理预留 `JobKind`。
   - **关系索引**（`~/.contexta/index.db`，嵌入式 SQLite WAL 模式，无端口）是**可重建的派生索引**，提供中文/英文 FTS5 检索及“文档 ↔ 文档”“文档 ↔ 代码”“代码 ↔ 代码（tree-sitter 符号级）”关系图查询。
 - **三层知识结构**（统一 `ctxa://` URI 定位）：
   - **基石层（`foundation`）**：全局共享个人偏好（`preferences/`，AI 必读可写）、技能（`skills/`）与通用知识（`knowledge/`，只能通过提议确认移入）。
@@ -20,7 +20,7 @@
   - **桌面壳 & 后端**：Tauri 2 + Rust（Edition 2024，Cargo Workspace：`contexta-core`、`contexta-mcp`、`src-tauri`）
   - **索引与检索**：`rusqlite`（bundled SQLite, WAL + FTS5）+ `jieba-rs` 中文分词 + `tree-sitter`（Rust / TS / TSX / JS / Python / Go / Java / C / C++）+ `xxhash-rust`
   - **前端**：React 19 + TypeScript 6 + Vite 8 + Tailwind CSS 4 + Zustand 5 + React Router 7 + `@heroicons/react`
-  - **本地 LLM**：`llama-server.exe`（OpenAI 兼容 HTTP，默认端口 `0` 自动分配）
+  - **后台 LLM**：`llama-server.exe`（本地 OpenAI 兼容 HTTP，默认端口 `0` 自动分配）或云端 OpenAI 兼容接口（Base URL + API Key）
 - **运行时数据目录（`CONTEXTA_HOME` 或 `~/.contexta/`）**：
   - `config.json` / `registry.json` / `runtime.json` / `.lock`
   - `foundation/` / `projects/` / `repos/` / `inbox/` / `stats/usage.json` / `logs/` / `trash/`
@@ -113,8 +113,7 @@ contexta/
 │   └── contexta-mcp/              # 独立 stdio MCP sidecar（contexta-mcp.exe）
 │       ├── Cargo.toml
 │       └── src/
-│           ├── main.rs            # stdio JSON-RPC 2.0 主循环（日志只写 mcp.log）
-│           └── tools.rs           # [遗留未引用] 迁移到 core::mcp_tools 前的旧文件
+│           └── main.rs            # stdio JSON-RPC 2.0 主循环（日志只写 mcp.log）
 ├── src-tauri/                     # Tauri 2 桌面后端
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
@@ -130,7 +129,9 @@ contexta/
 │       ├── updater.rs             # UpdaterState 分级后台自动更新（patch/minor/major）
 │       ├── llm/
 │       │   ├── mod.rs
-│       │   ├── runtime.rs         # LlmRuntime（llama-server 子进程、Job Object、自动重启）
+│       │   ├── runtime.rs         # LlmRuntime 门面（按配置路由本地/云端后端）
+│       │   ├── local.rs           # LocalBackend（llama-server 子进程、Job Object、自动重启）
+│       │   ├── cloud.rs           # CloudBackend（OpenAI 兼容云端模型状态与客户端）
 │       │   └── download.rs        # DownloadManager（ModelScope/llama.cpp 下载解压）
 │       ├── jobs/
 │       │   ├── mod.rs             # JobQueue 单 worker 异步队列（RepoInit + 预留类型）
@@ -194,6 +195,51 @@ contexta/
 | **独立 MCP** | `contexta-mcp` | 编译为 `contexta-mcp.exe` sidecar，脱离桌面应用通过 stdio 提供 JSON-RPC 2.0 MCP 服务；日志写入 `mcp.log`。 |
 | **桌面后端** | `src-tauri` | 组合 `AppState`（索引后台线程 `IndexService`、内嵌 HTTP MCP、本地小模型进程与下载管理、串行 `JobQueue`、文件监听 `WatcherHandle`、分级更新 `UpdaterState`），并通过 `commands/*` 暴露 IPC 接口。 |
 | **前端界面** | `src/` | 4 个主路由页面（`/`、`/doc`、`/scope`、`/settings`）+ 全局 `CommandPalette` / `UpdateModal`；通过 `lib/api.ts` 调用 IPC、通过 `lib/events.ts` 监听后端推送并同步 Zustand store。 |
+
+### 3.1 Rust 代码逻辑分层（3 层 8 模块）
+
+物理上保留 3 个 Crate（保持 `contexta-core` 无 Tauri 宿主依赖，确保独立 `contexta-mcp.exe` 轻量秒启）；逻辑上所有 Rust 代码按以下 3 层 8 模块组织，**不单独设立“调度层”**：
+
+```mermaid
+flowchart TB
+  subgraph Top["1. 上层：接入与业务编排"]
+    WEB["Web 接口模块\n(commands/*)"]
+    MCP["Agent MCP 模块\n(mcp_tools / contexta-mcp / mcp_http)"]
+    HOST["桌面宿主与用例编排\n(lib / state / tray / updater / watcher / jobs)"]
+  end
+
+  subgraph Mid["2. 中间层：知识领域与分析核心 (contexta-core)"]
+    KB["知识与文档领域\n(uri / doc / registry / store / inbox / context / wall / scan)"]
+    ANALYZE["代码与文本分析引擎\n(tree-sitter / jieba / resolve / graph)"]
+  end
+
+  subgraph Bot["3. 下层：基础设施模块"]
+    LLM["LLM 接入模块\n(core::llm + runtime / local / cloud / download)"]
+    SQLITE["SQLite 索引管理模块\n(index::{mod,db,lease,docs,query,sync} + index_worker)"]
+    FILE["文件与配置管理模块\n(fsutil / paths / config / error)"]
+  end
+
+  WEB & MCP & HOST --> KB
+  WEB & MCP --> ANALYZE
+  HOST --> LLM & SQLITE & FILE
+  KB --> FILE & SQLITE
+  ANALYZE --> SQLITE & FILE
+```
+
+| 逻辑分层 | 模块 | 核心职责 | 对应源码 |
+|---|---|---|---|
+| **上层：接入与编排** | **Web 接口模块** | 对接 React 前端，暴露 Tauri IPC 与事件通知（参数校验、调用下层、错误转换） | `src-tauri/src/commands/*` |
+| **上层：接入与编排** | **Agent MCP 模块** | 对接外部大模型 Agent（JSON-RPC 2.0 与 11 个工具，双传输共用同一协议核心） | `crates/contexta-core/src/mcp_tools.rs`、`crates/contexta-mcp/src/main.rs`、`src-tauri/src/mcp_http.rs` |
+| **上层：接入与编排** | **桌面宿主与用例编排** | 窗口/托盘/更新、文件变更监听（Watcher），以及串联“扫描 + LLM + 待办”的业务任务流 | `src-tauri/src/{main,lib,state,tray,updater,watcher}.rs`、`src-tauri/src/jobs/*` |
+| **中间层：核心领域** | **知识与文档领域** | 三层知识 URI 路由、Frontmatter 文档模型、注册表、上下文拼装、待办审批流、知识墙、仓库扫描 | `crates/contexta-core/src/{uri,doc,templates,slug,registry,store,inbox,context,wall,stats,search,scan}.rs` |
+| **中间层：核心领域** | **代码与文本分析引擎** | `tree-sitter` 9 语言符号解析、`jieba` 分词、文档/代码关系推导与 k 层图遍历 | `crates/contexta-core/src/index/{tokenize,resolve,graph}.rs`、`crates/contexta-core/src/index/code/*` |
+| **下层：基础设施** | **LLM 接入模块** | 统一 `LlmClient` 与 `LlmRuntime` 门面，隔离本地端侧（进程/下载）与云端 OpenAI 兼容实现 | `crates/contexta-core/src/llm.rs`、`src-tauri/src/llm/{mod,runtime,local,cloud,download}.rs` |
+| **下层：基础设施** | **SQLite 索引管理模块** | `index.db` 连接池、WAL/FTS5、Schema、多进程租约，以及自身内部的异步索引队列 | `crates/contexta-core/src/index/{mod,db,lease,docs,query,sync}.rs`、`src-tauri/src/index_worker.rs` |
+| **下层：基础设施** | **文件与配置管理模块** | 路径解析、原子写入、跨进程 `.lock` 文件锁、`config.json` 读写与统一错误码 | `crates/contexta-core/src/{fsutil,paths,config,error}.rs` |
+
+**分层与归并约定**：
+- **单向依赖**：只允许 `上层 → 中间层 → 下层`（及上层编排调用下层基础模块），禁止底层反向依赖业务领域（如 `LlmRuntime` 不得感知文档、待办、仓库逻辑）。
+- **调度按职责消化**：`IndexService`（`index_worker.rs`）属于 SQLite 索引的异步写队列，必须与 LLM 隔离；`JobQueue`（`jobs/*`）属于跨模块用例编排，归在上层且支持随本地（单并发）/云端（可并发）演进。
 
 ### MCP 工具清单（共 11 个，定义于 `crates/contexta-core/src/mcp_tools.rs`）
 
@@ -421,7 +467,7 @@ flowchart TD
 
 1. **不要直接写基石层知识**：编写代码或知识文档时，通用经验应先写入项目/仓库层，再调用 `propose_foundation` 提交待办。
 2. **索引是派生数据**：所有写入路径均为“读文件 → 抽取 → 写库”；任何索引失败（`SQLITE_BUSY`、损坏、版本不匹配）都不能让 `write_doc` / `register_repo` 等主操作失败，必须降级并记 warn 日志。
-3. **保持 `crates/contexta-core` 为单一事实源**：MCP 工具逻辑只改 `crates/contexta-core/src/mcp_tools.rs`；`crates/contexta-mcp/src/tools.rs` 是未被引用的旧文件。
+3. **保持 `crates/contexta-core` 为单一事实源**：MCP 工具逻辑只改 `crates/contexta-core/src/mcp_tools.rs`，由 `contexta-mcp` 与内嵌 HTTP MCP 共用。
 4. **Windows 与多进程安全**：
    - `index.db` 永远放在 `~/.contexta/` 下，不要移入仓库目录；watcher 必须忽略 `index.db*` 与 `.git/`。
    - 重建索引优先使用 `IndexHandle::reset_schema()`（`BEGIN EXCLUSIVE`），避免在 Windows 上尝试删除正被其他 MCP 进程占用的数据库文件。
@@ -429,4 +475,5 @@ flowchart TD
 5. **代码解析与扩展**：
    - 新增或升级 tree-sitter 语法包后，必须跑 `cargo test -p contexta-core --test relation_index` 验证 9 个 `.scm` 查询文件仍有效。
    - 关闭 `code-index` feature 时，需保持 `cargo check -p contexta-core --no-default-features` 通过。
-6. **文档同步提醒**：修改 MCP 工具 schema、frontmatter 字段或索引行为时，注意同步 [docs/RELATION_INDEX.md](docs/RELATION_INDEX.md) 与 [docs/DESIGN.md](docs/DESIGN.md)。
+6. **遵守三层依赖边界**：新增 Rust 功能时，纯基础设施（文件锁/SQLite/LLM 协议）不反向依赖知识领域或桌面宿主；`contexta-core` 不得引入 Tauri 或 GUI 依赖；跨模块业务流程（如 `RepoInit`）放在 `src-tauri/src/jobs/` 编排，不要写进底层 `llm/` 或 `index/`。
+7. **文档同步提醒**：修改 MCP 工具 schema、frontmatter 字段或索引行为时，注意同步 [docs/RELATION_INDEX.md](docs/RELATION_INDEX.md) 与 [docs/DESIGN.md](docs/DESIGN.md)。

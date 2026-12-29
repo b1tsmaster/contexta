@@ -1,12 +1,15 @@
+// 上层接入与桌面宿主（Web IPC / 内置 HTTP MCP / 托盘 / 更新 / 文件监听 / 用例编排）
 mod commands;
-mod index_worker;
 mod jobs;
-mod llm;
 mod mcp_http;
 mod state;
 mod tray;
 mod updater;
 mod watcher;
+
+// 下层运行时基础设施（SQLite 索引队列 / 本地与云端 LLM 运行时）
+mod index_worker;
+mod llm;
 
 use contexta_core::config::Config;
 use contexta_core::paths::Home;

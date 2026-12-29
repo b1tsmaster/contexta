@@ -902,7 +902,7 @@ score = 路径置信度乘积 × 关系权重 × 1/(1 + depth) × 节点加成
 
 ## 12. MCP 工具变更
 
-工具定义集中在 `core::mcp_tools`（stdio 进程和桌面应用的内嵌 HTTP MCP 共用），`crates/contexta-mcp/src/tools.rs` 同步修改。返回格式沿用 DESIGN.md §7.4：Markdown 说明 + 可选的 ```json 代码块。
+工具定义集中在 `core::mcp_tools`（stdio 进程和桌面应用的内嵌 HTTP MCP 共用）。返回格式沿用 DESIGN.md §7.4：Markdown 说明 + 可选的 ```json 代码块。
 
 ### 12.1 `search`（修改）
 - 输入不变，新增可选参数：

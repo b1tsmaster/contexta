@@ -54,6 +54,7 @@ pub struct LlmClient {
     base_url: String,
     api_key: Option<String>,
     model: Option<String>,
+    is_remote: bool,
     http: reqwest::Client,
 }
 
@@ -66,6 +67,7 @@ impl LlmClient {
             base_url: base_url.into().trim().trim_end_matches('/').to_string(),
             api_key: None,
             model: Some("local".to_string()),
+            is_remote: false,
             http,
         })
     }
@@ -92,23 +94,25 @@ impl LlmClient {
             model: model
                 .map(|m| m.trim().to_string())
                 .filter(|m| !m.is_empty()),
+            is_remote: true,
             http,
         })
     }
 
-    pub fn from_cloud_config(cfg: &LlmConfig) -> Result<Option<Self>> {
-        if !cfg.is_cloud() || !cfg.enabled {
-            return Ok(None);
-        }
-        let base = cfg.remote_base_url.trim();
-        if base.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(Self::new_remote(
-            base,
+    /// Build a remote client from `LlmConfig` without checking `enabled` (useful for connectivity tests).
+    pub fn build_remote(cfg: &LlmConfig) -> Result<Self> {
+        Self::new_remote(
+            &cfg.remote_base_url,
             Some(cfg.remote_api_key.clone()),
             Some(cfg.remote_model.clone()),
-        )?))
+        )
+    }
+
+    pub fn from_cloud_config(cfg: &LlmConfig) -> Result<Option<Self>> {
+        if !cfg.is_cloud() || !cfg.enabled || cfg.remote_base_url.trim().is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(Self::build_remote(cfg)?))
     }
 
     pub fn from_home(home: &Home) -> Result<Option<Self>> {
@@ -143,7 +147,19 @@ impl LlmClient {
         &self.base_url
     }
 
+    pub fn is_remote(&self) -> bool {
+        self.is_remote
+    }
+
     pub async fn health(&self) -> Result<bool> {
+        if self.is_remote {
+            let url = models_url(&self.base_url);
+            let mut req = self.http.get(&url).timeout(Duration::from_secs(5));
+            if let Some(ref key) = self.api_key {
+                req = req.bearer_auth(key);
+            }
+            return Ok(matches!(req.send().await, Ok(r) if r.status().is_success()));
+        }
         let url = format!("{}/health", self.base_url);
         let resp = self
             .http
@@ -155,6 +171,25 @@ impl LlmClient {
             Ok(r) => Ok(r.status().is_success()),
             Err(_) => Ok(false),
         }
+    }
+
+    pub async fn simple_chat(
+        &self,
+        system: &str,
+        user: &str,
+        opts: &ChatOptions,
+    ) -> Result<String> {
+        let msgs = [
+            ChatMessage {
+                role: "system".to_string(),
+                content: system.to_string(),
+            },
+            ChatMessage {
+                role: "user".to_string(),
+                content: user.to_string(),
+            },
+        ];
+        self.chat(&msgs, opts).await
     }
 
     async fn resolve_model_name(&self) -> Result<String> {
@@ -411,5 +446,12 @@ mod tests {
         cfg.remote_api_key = "sk-test".to_string();
         let c = LlmClient::from_cloud_config(&cfg).unwrap().unwrap();
         assert_eq!(c.base_url(), "https://api.openai.com/v1");
+        assert!(c.is_remote());
+        assert_eq!(cfg.effective_ctx_size(), 65536);
+
+        let local_cfg = LlmConfig::default();
+        assert_eq!(local_cfg.effective_ctx_size(), 8192);
+        let local_c = LlmClient::new("http://127.0.0.1:8080").unwrap();
+        assert!(!local_c.is_remote());
     }
 }

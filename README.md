@@ -84,7 +84,7 @@
 
 - **预留能力（仅定义未实现）**：`JobKind` 中的 `ReviewDoc`、`WallRefresh`、`Thought`，以及知识墙的图谱渲染器（`WallView` 已预留可插拔接口）。
 - **启用自动更新签名**：需在本地生成密钥并将 `TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`、`TAURI_UPDATER_PUBKEY` 填入 GitHub 仓库 Secrets。
-- **小清理项**：`crates/contexta-mcp/src/tools.rs` 是工具逻辑迁移到 `crates/contexta-core/src/mcp_tools.rs` 后的旧文件，当前未被引用，可随时删除；`src-tauri/src/llm/download.rs` 的 `is_running` 有一条未使用 warning。
+- **小清理项**：`src-tauri/src/llm/download.rs` 的 `is_running` 有一条未使用 warning。
 - **文档同步**：[docs/DESIGN.md](docs/DESIGN.md) 尚未同步后续新增的「安装目录下载、内置 HTTP MCP、分级自动更新与 GitHub Actions 流水线」这几项改动。
 
 ## 开发

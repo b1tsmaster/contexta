@@ -6,7 +6,7 @@ use contexta_core::config::Config;
 use contexta_core::doc::now_rfc3339;
 use contexta_core::fsutil::write_text_atomic;
 use contexta_core::inbox::{create_todo, TodoScope};
-use contexta_core::llm::{ChatMessage, ChatOptions, LlmClient};
+use contexta_core::llm::{ChatOptions, LlmClient};
 use contexta_core::paths::Home;
 use contexta_core::registry::Registry;
 use contexta_core::scan::{scan_repo, RepoFacts};
@@ -48,7 +48,10 @@ where
         .map_err(|e| e.to_string())?;
 
     let cfg = Config::load(home).ok();
-    let ctx_size = cfg.as_ref().map(|c| c.llm.ctx_size).unwrap_or(8192);
+    let ctx_size = cfg
+        .as_ref()
+        .map(|c| c.llm.effective_ctx_size())
+        .unwrap_or(8192);
     let is_cloud = cfg.as_ref().map(|c| c.llm.is_cloud()).unwrap_or(false);
     let doc_author = if is_cloud { "cloud" } else { "minicpm" };
     let llm_used = client.is_some();
@@ -344,19 +347,10 @@ fn collect_tech_names(facts: &RepoFacts) -> Vec<String> {
 }
 
 async fn ask(client: &LlmClient, user: &str, ctx_size: u32) -> Option<String> {
-    let msgs = vec![
-        ChatMessage {
-            role: "system".to_string(),
-            content: SYS_PROMPT.to_string(),
-        },
-        ChatMessage {
-            role: "user".to_string(),
-            content: user.to_string(),
-        },
-    ];
     match client
-        .chat(
-            &msgs,
+        .simple_chat(
+            SYS_PROMPT,
+            user,
             &ChatOptions {
                 temperature: 0.2,
                 max_tokens: 768,

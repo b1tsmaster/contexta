@@ -38,6 +38,10 @@ impl Default for McpConfig {
     }
 }
 
+fn default_remote_ctx_size() -> u32 {
+    65536
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LlmConfig {
@@ -56,6 +60,8 @@ pub struct LlmConfig {
     pub remote_base_url: String,
     pub remote_api_key: String,
     pub remote_model: String,
+    #[serde(default = "default_remote_ctx_size")]
+    pub remote_ctx_size: u32,
 }
 
 impl Default for LlmConfig {
@@ -76,6 +82,7 @@ impl Default for LlmConfig {
             remote_base_url: String::new(),
             remote_api_key: String::new(),
             remote_model: String::new(),
+            remote_ctx_size: default_remote_ctx_size(),
         }
     }
 }
@@ -83,6 +90,14 @@ impl Default for LlmConfig {
 impl LlmConfig {
     pub fn is_cloud(&self) -> bool {
         self.provider.eq_ignore_ascii_case("cloud")
+    }
+
+    pub fn effective_ctx_size(&self) -> u32 {
+        if self.is_cloud() {
+            self.remote_ctx_size.max(self.ctx_size)
+        } else {
+            self.ctx_size
+        }
     }
 }
 

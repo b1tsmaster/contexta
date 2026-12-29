@@ -21,6 +21,7 @@ export interface LlmConfig {
   remote_base_url?: string;
   remote_api_key?: string;
   remote_model?: string;
+  remote_ctx_size?: number;
 }
 
 export interface McpConfig {
