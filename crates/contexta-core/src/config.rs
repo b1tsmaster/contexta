@@ -43,6 +43,8 @@ impl Default for McpConfig {
 pub struct LlmConfig {
     pub enabled: bool,
     pub auto_start: bool,
+    /// `"local"` (built-in llama-server) or `"cloud"` (OpenAI-compatible remote API).
+    pub provider: String,
     pub llama_server_path: String,
     pub model_path: String,
     pub port: u16,
@@ -51,6 +53,9 @@ pub struct LlmConfig {
     pub threads: u32,
     pub extra_args: Vec<String>,
     pub hf_endpoint: String,
+    pub remote_base_url: String,
+    pub remote_api_key: String,
+    pub remote_model: String,
 }
 
 impl Default for LlmConfig {
@@ -58,6 +63,7 @@ impl Default for LlmConfig {
         Self {
             enabled: true,
             auto_start: true,
+            provider: "local".to_string(),
             // Empty means auto-resolve from the app install directory (`bin/llama/` & `models/`).
             llama_server_path: String::new(),
             model_path: String::new(),
@@ -67,7 +73,16 @@ impl Default for LlmConfig {
             threads: 0,
             extra_args: Vec::new(),
             hf_endpoint: "https://huggingface.co".to_string(),
+            remote_base_url: String::new(),
+            remote_api_key: String::new(),
+            remote_model: String::new(),
         }
+    }
+}
+
+impl LlmConfig {
+    pub fn is_cloud(&self) -> bool {
+        self.provider.eq_ignore_ascii_case("cloud")
     }
 }
 

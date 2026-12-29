@@ -25,7 +25,6 @@ enum IndexTask {
 
 #[derive(Clone)]
 pub struct IndexService {
-    home: Home,
     handle: Option<Arc<IndexHandle>>,
     tx: mpsc::Sender<IndexTask>,
 }
@@ -130,16 +129,12 @@ impl IndexService {
             })
             .expect("failed to spawn index worker thread");
 
-        let svc = Self { home, handle, tx };
+        let svc = Self { handle, tx };
         // Always kick off initial reconcile in the background on startup
         if svc.handle.is_some() {
             let _ = svc.tx.send(IndexTask::ReconcileAll);
         }
         svc
-    }
-
-    pub fn home(&self) -> &Home {
-        &self.home
     }
 
     pub fn handle(&self) -> Option<Arc<IndexHandle>> {

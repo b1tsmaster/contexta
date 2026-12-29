@@ -129,7 +129,7 @@ export function DocPage() {
     if (!link) return;
     const href = link.getAttribute('data-ctx') || link.getAttribute('href') || '';
     if (!href) return;
-    if (href.startsWith('ctx://')) {
+    if (href.startsWith('ctxa://')) {
       e.preventDefault();
       void handleJumpDoc(href);
     } else if (e.metaKey || e.ctrlKey || href.startsWith('http')) {
@@ -205,7 +205,7 @@ export function DocPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-slate-400">{tr.relatedDocs}</span>
                     {doc.meta.related.map((rel) => {
-                      const isFoundation = rel.startsWith('ctx://foundation/');
+                      const isFoundation = rel.startsWith('ctxa://foundation/');
                       const shortName = rel.split('/').pop() ?? rel;
                       return (
                         <button

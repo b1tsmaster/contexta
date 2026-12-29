@@ -9,6 +9,7 @@ export interface AppInfo {
 export interface LlmConfig {
   enabled: boolean;
   auto_start: boolean;
+  provider?: 'local' | 'cloud' | string;
   llama_server_path: string;
   model_path: string;
   port: number;
@@ -17,6 +18,9 @@ export interface LlmConfig {
   threads: number;
   extra_args: string[];
   hf_endpoint: string;
+  remote_base_url?: string;
+  remote_api_key?: string;
+  remote_model?: string;
 }
 
 export interface McpConfig {
@@ -152,6 +156,7 @@ export interface TodoFilter {
 
 export interface LlmStatus {
   state: 'stopped' | 'starting' | 'ready' | 'stopping' | 'error';
+  provider?: 'local' | 'cloud' | string;
   message?: string;
   baseUrl?: string;
   version?: string;

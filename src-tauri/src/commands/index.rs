@@ -56,7 +56,7 @@ pub fn get_related(
     let opts = opts.unwrap_or_default();
     let reg = Registry::load(&state.home)?;
 
-    let parsed_target = if target.starts_with("ctx://") {
+    let parsed_target = if target.starts_with("ctxa://") {
         Target::Doc(Uri::parse(&target)?)
     } else if target.starts_with("code://") || target.starts_with("ext://") {
         Target::Key(target)

@@ -19,6 +19,7 @@ use tokio::sync::Mutex;
 #[serde(rename_all = "camelCase")]
 pub struct LlmStatus {
     pub state: String, // "stopped" | "starting" | "ready" | "stopping" | "error"
+    pub provider: String, // "local" | "cloud"
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -31,6 +32,7 @@ impl Default for LlmStatus {
     fn default() -> Self {
         Self {
             state: "stopped".to_string(),
+            provider: "local".to_string(),
             message: None,
             base_url: None,
             version: None,
@@ -73,16 +75,76 @@ impl LlmRuntime {
     }
 
     pub async fn status(&self) -> LlmStatus {
+        let cfg_opt = Config::load(&self.home).ok();
         let mut s = self.inner.lock().await.status.clone();
-        if s.version.is_none() {
-            if let Ok(cfg) = Config::load(&self.home) {
+        if let Some(ref cfg) = cfg_opt {
+            if cfg.llm.is_cloud() {
+                let url = cfg.llm.remote_base_url.trim();
+                let ready = cfg.llm.enabled && !url.is_empty();
+                return LlmStatus {
+                    state: if ready { "ready" } else { "stopped" }.to_string(),
+                    provider: "cloud".to_string(),
+                    message: if cfg.llm.enabled && url.is_empty() {
+                        Some("请填写云端模型 Base URL".to_string())
+                    } else {
+                        None
+                    },
+                    base_url: (!url.is_empty()).then(|| url.to_string()),
+                    version: None,
+                };
+            }
+            s.provider = "local".to_string();
+            if s.version.is_none() {
                 s.version = probe_version(&cfg.llm.llama_server_path);
             }
         }
         s
     }
 
+    pub async fn sync_with_config(&self, cfg: &Config) {
+        if cfg.llm.is_cloud() {
+            // Stop local child if user switched to cloud mode
+            self.stop_inner(true).await;
+            let url = cfg.llm.remote_base_url.trim();
+            if cfg.llm.enabled && !url.is_empty() {
+                self.set_status_with_provider(
+                    "ready",
+                    "cloud",
+                    None,
+                    Some(url.to_string()),
+                    None,
+                )
+                .await;
+            } else {
+                let msg = if cfg.llm.enabled && url.is_empty() {
+                    Some("请填写云端模型 Base URL".to_string())
+                } else {
+                    None
+                };
+                self.set_status_with_provider(
+                    "stopped",
+                    "cloud",
+                    msg,
+                    (!url.is_empty()).then(|| url.to_string()),
+                    None,
+                )
+                .await;
+            }
+        } else {
+            let has_child = { self.inner.lock().await.child.is_some() };
+            if !has_child {
+                self.set_status_with_provider("stopped", "local", None, None, None)
+                    .await;
+            }
+        }
+    }
+
     pub async fn client(&self) -> Option<LlmClient> {
+        if let Ok(cfg) = Config::load(&self.home) {
+            if cfg.llm.is_cloud() {
+                return LlmClient::from_cloud_config(&cfg.llm).ok().flatten();
+            }
+        }
         let guard = self.inner.lock().await;
         if guard.status.state != "ready" {
             return None;
@@ -92,7 +154,20 @@ impl LlmRuntime {
     }
 
     pub async fn start(&self) -> Result<(), String> {
-        let cfg = Config::load(&self.home).map_err(|e| e.to_string())?;
+        let mut cfg = Config::load(&self.home).map_err(|e| e.to_string())?;
+        if cfg.llm.is_cloud() {
+            let url = cfg.llm.remote_base_url.trim().to_string();
+            if url.is_empty() {
+                let msg = "请先填写云端模型 Base URL".to_string();
+                self.set_status_with_provider("error", "cloud", Some(msg.clone()), None, None)
+                    .await;
+                return Err(msg);
+            }
+            cfg.llm.enabled = true;
+            cfg.save(&self.home).map_err(|e| e.to_string())?;
+            self.sync_with_config(&cfg).await;
+            return Ok(());
+        }
         let install_llama = contexta_core::paths::install_llama_exe();
         let install_model = contexta_core::paths::install_default_model_path();
 
@@ -264,21 +339,41 @@ impl LlmRuntime {
     }
 
     pub async fn stop(&self) {
+        if let Ok(mut cfg) = Config::load(&self.home) {
+            if cfg.llm.is_cloud() {
+                cfg.llm.enabled = false;
+                let _ = cfg.save(&self.home);
+                self.sync_with_config(&cfg).await;
+                return;
+            }
+        }
         self.set_status("stopping", None, None, None).await;
         self.stop_inner(true).await;
         self.set_status("stopped", None, None, None).await;
     }
 
     pub async fn test_chat(&self, prompt: &str) -> Result<String, String> {
-        let client = self
-            .client()
-            .await
-            .ok_or_else(|| "本地模型未就绪，请先启动".to_string())?;
         let cfg = Config::load(&self.home).map_err(|e| e.to_string())?;
+        let client = if cfg.llm.is_cloud() {
+            let url = cfg.llm.remote_base_url.trim();
+            if url.is_empty() {
+                return Err("请先填写云端模型 Base URL".to_string());
+            }
+            LlmClient::new_remote(
+                url,
+                Some(cfg.llm.remote_api_key.clone()),
+                Some(cfg.llm.remote_model.clone()),
+            )
+            .map_err(|e| e.to_string())?
+        } else {
+            self.client()
+                .await
+                .ok_or_else(|| "本地模型未就绪，请先启动".to_string())?
+        };
         let msgs = vec![
             ChatMessage {
                 role: "system".to_string(),
-                content: "你是 Contexta 的本地助手，请用简洁的简体中文回答。".to_string(),
+                content: "你是 Contexta 的助手，请用简洁的简体中文回答。".to_string(),
             },
             ChatMessage {
                 role: "user".to_string(),
@@ -369,11 +464,28 @@ impl LlmRuntime {
         base_url: Option<String>,
         version: Option<String>,
     ) {
+        self.set_status_with_provider(state, "local", message, base_url, version)
+            .await;
+    }
+
+    async fn set_status_with_provider(
+        &self,
+        state: &str,
+        provider: &str,
+        message: Option<String>,
+        base_url: Option<String>,
+        version: Option<String>,
+    ) {
         let status = {
             let mut guard = self.inner.lock().await;
-            let ver = version.or_else(|| guard.status.version.clone());
+            let ver = if provider == "local" {
+                version.or_else(|| guard.status.version.clone())
+            } else {
+                None
+            };
             let s = LlmStatus {
                 state: state.to_string(),
+                provider: provider.to_string(),
                 message,
                 base_url,
                 version: ver,

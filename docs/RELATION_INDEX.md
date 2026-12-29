@@ -39,7 +39,7 @@ DESIGN.md §3 规定"文件即真相、没有数据库"。随着知识量增长�
 ### 1.2 目标
 1. 引入一个**嵌入式、单文件、可重建**的关系索引 `~/.contexta/index.db`。
 2. 存储并查询以下关系：
-   - 文档 → 文档：frontmatter `related`、正文 `ctx://` 链接、废弃替代关系。
+   - 文档 → 文档：frontmatter `related`、正文 `ctxa://` 链接、废弃替代关系。
    - 文档 → 代码：frontmatter `code_refs`、正文中提到的代码路径和符号、`structure.md` 中描述的目录。
    - 代码 → 代码（**符号级**）：定义 / 包含、导入、调用、类型引用、继承 / 实现。
 3. 用 SQLite FTS5 + 自行分词替代现有的线性扫描检索，也替代 DESIGN.md §7.5.4 原计划 P1 引入的 tantivy。
@@ -169,7 +169,7 @@ code-index = ["dep:tree-sitter", "dep:streaming-iterator", "dep:tree-sitter-rust
 
 | 节点类型 `kind` | key 格式 | 示例 |
 |---|---|---|
-| `doc` | 文档 URI（DESIGN.md §5.4） | `ctx://repo/contexta/knowledge/tauri-ipc.md` |
+| `doc` | 文档 URI（DESIGN.md §5.4） | `ctxa://repo/contexta/knowledge/tauri-ipc.md` |
 | `file` | `code://<repo-id>/<相对路径>` | `code://contexta/crates/contexta-core/src/store.rs` |
 | `dir` | `code://<repo-id>/<相对路径>/`（以 `/` 结尾） | `code://contexta/crates/contexta-core/src/` |
 | `symbol` | `code://<repo-id>/<相对路径>#<限定名>` | `code://contexta/crates/contexta-core/src/store.rs#Store::list` |
@@ -350,7 +350,7 @@ CREATE VIRTUAL TABLE symbol_fts USING fts5(
 | rel | 方向 | 来源 | 说明 |
 |---|---|---|---|
 | `related` | doc → doc | frontmatter `related` | |
-| `links_to` | doc → doc | 正文中的 `ctx://` 链接 | |
+| `links_to` | doc → doc | 正文中的 `ctxa://` 链接 | |
 | `replaced_by` | doc → doc | frontmatter `replaced_by`（§8.3） | 废弃文档指向替代文档 |
 | `code_ref` | doc → file / symbol / dir | frontmatter `code_refs` | 作者显式声明，置信度最高 |
 | `mentions` | doc → file / symbol / dir | 正文中的路径和反引号符号 | 启发式识别 |
@@ -533,7 +533,7 @@ pub fn reindex_all_docs(idx: &IndexHandle, home: &Home, reg: &Registry) -> Resul
 | 抽取项 | 规则 | 写入 |
 |---|---|---|
 | `related` | frontmatter 数组，逐项去空格 | `doc_mention(rel='related')` |
-| 正文链接 | 匹配 `ctx://` 开头、直到空白或 `)` `]` `>` `"` `'` 反引号为止的子串，覆盖 Markdown 链接和裸 URI | `doc_mention(rel='links_to')` |
+| 正文链接 | 匹配 `ctxa://` 开头、直到空白或 `)` `]` `>` `"` `'` 反引号为止的子串，覆盖 Markdown 链接和裸 URI | `doc_mention(rel='links_to')` |
 | `replaced_by` | frontmatter `replaced_by` 字段（§8.3） | `doc_mention(rel='replaced_by')` |
 | `code_refs` | frontmatter 数组（§8.3） | `doc_mention(rel='code_ref')` |
 | 正文代码路径 | 见 §8.4 | `doc_mention(rel='mentions')` |
@@ -552,7 +552,7 @@ code_refs:
   - crates/contexta-core/src/index/              # 目录（以 / 结尾）
   - crates/contexta-core/src/store.rs#Store::write   # 符号
   - contexta-site:src/pages/index.tsx            # 跨仓库：<repo-id>:<路径>
-replaced_by: ctx://repo/contexta/knowledge/new-approach.md
+replaced_by: ctxa://repo/contexta/knowledge/new-approach.md
 ```
 - `code_refs` 中的路径相对于**文档所属仓库**的 git 根目录。项目层文档必须使用 `<repo-id>:` 前缀；基石层文档一般不写 `code_refs`。
 - `deprecate_doc` 改为同时写入 frontmatter `replaced_by`（目前只写在正文提示里）。正文提示保留。
@@ -575,8 +575,8 @@ replaced_by: ctx://repo/contexta/knowledge/new-approach.md
 
 | 文档所在层 | 查找范围 |
 |---|---|
-| 仓库层 `ctx://repo/<id>/...` | 仓库 `<id>`；显式 `repo-id:` 前缀可以指向其他仓库 |
-| 项目层 `ctx://project/<slug>/...` | 该项目包含的所有仓库 |
+| 仓库层 `ctxa://repo/<id>/...` | 仓库 `<id>`；显式 `repo-id:` 前缀可以指向其他仓库 |
+| 项目层 `ctxa://project/<slug>/...` | 该项目包含的所有仓库 |
 | 基石层 | 不解析启发式提及；只解析带 `repo-id:` 前缀的 `code_refs` |
 
 ---
@@ -918,7 +918,7 @@ score = 路径置信度乘积 × 关系权重 × 1/(1 + depth) × 节点加成
 {
   "type": "object",
   "properties": {
-    "target": { "type": "string", "description": "文档 URI（ctx://...）、代码路径（相对仓库根，可带 #符号，目录以 / 结尾）、或节点 key（code://...）" },
+    "target": { "type": "string", "description": "文档 URI（ctxa://...）、代码路径（相对仓库根，可带 #符号，目录以 / 结尾）、或节点 key（code://...）" },
     "cwd": { "type": "string", "description": "target 为代码路径时用于确定仓库" },
     "direction": { "type": "string", "enum": ["out", "in", "both"], "default": "both" },
     "relations": { "type": "array", "items": { "type": "string" }, "description": "限定关系类型，见文档；不填为全部" },
@@ -934,7 +934,7 @@ score = 路径置信度乘积 × 关系权重 × 1/(1 + depth) × 节点加成
 
 ## 相关文档（4）
 | URI | 标题 | 关系 | 摘要 |
-| ctx://repo/contexta/knowledge/write-conflict.md | 写入冲突检测 | code_ref | ... |
+| ctxa://repo/contexta/knowledge/write-conflict.md | 写入冲突检测 | code_ref | ... |
 
 ## 调用方（6）
 | 符号 | 位置 | 置信度 |
@@ -968,7 +968,7 @@ score = 路径置信度乘积 × 关系权重 × 1/(1 + depth) × 节点加成
   ```markdown
   ## 4.5 与本次任务可能相关的内容
   ### 文档
-  - [标题](ctx://...) — summary（命中：FTS / 关联自 xxx）
+  - [标题](ctxa://...) — summary（命中：FTS / 关联自 xxx）
   ### 代码
   - `Store::write`（crates/contexta-core/src/store.rs:120）— 被 2 份文档提及
   ```
@@ -1082,7 +1082,7 @@ flowchart LR
 3. **租约**：持有者存活时其他调用方获取失败；心跳超时后可以抢占；持有者 pid 不存在时可以抢占。
 4. **分词**：中文 2 字词、术语词典生效（加入"知识墙"后不再被切成"知识 墙"）、camelCase / snake_case 拆分、全角转半角、建索引与查询的分词结果一致。
 5. **FTS 检索**：标题命中排在正文命中之前；`AND` 无结果时 `OR` 补足；ASCII 前缀匹配；`deprecated` 文档被过滤；包含 `"` 和 FTS 运算符（`AND`、`NEAR`、`*`、`:`）的查询不报错。
-6. **文档抽取**：`related`、`ctx://` 链接、`code_refs`（文件 / 目录 / 符号 / 跨仓库）、行内代码中的路径和符号、structure 目录树、术语。
+6. **文档抽取**：`related`、`ctxa://` 链接、`code_refs`（文件 / 目录 / 符号 / 跨仓库）、行内代码中的路径和符号、structure 目录树、术语。
 7. **文档增量**：修改后 FTS 与 `doc_mention` 更新；删除后节点、边、FTS 行全部清除；A 先链接不存在的 B，B 创建后边自动出现；foundation `accept` 移动文档后，引用它的边指向新 URI。
 8. **代码抽取**：每种语言一组样例，断言符号的 kind、qualname、范围、exported，以及 `code_ref` 列表。样例放在 `crates/contexta-core/tests/fixtures/code/<lang>/`。
 9. **关系解析**：§10.3 每个优先级至少一个用例；常见方法名不参与模糊匹配；函数从文件 A 移到文件 B 后，调用边和文档的 `mentions` 边都指向新位置，且符号节点 id 在原文件内保持稳定。

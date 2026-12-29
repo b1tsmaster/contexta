@@ -21,7 +21,7 @@ export function RepoDrawer({ repo, projectSlug, onClose, onOpenUri, onChanged }:
     setMsg(null);
     setErr(null);
     void api
-      .readDoc(`ctx://repo/${repo.id}/repo.md`)
+      .readDoc(`ctxa://repo/${repo.id}/repo.md`)
       .then((d) => setBody(d.body))
       .catch(() => setBody('（暂无 repo.md）'));
   }, [repo]);
@@ -106,7 +106,7 @@ export function RepoDrawer({ repo, projectSlug, onClose, onOpenUri, onChanged }:
               在资源管理器中打开
             </button>
             <button
-              onClick={() => onOpenUri(`ctx://repo/${repo.id}/repo.md`)}
+              onClick={() => onOpenUri(`ctxa://repo/${repo.id}/repo.md`)}
               className="rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             >
               编辑 repo.md

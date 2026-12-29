@@ -406,7 +406,7 @@ pub fn build_foundation(home: &Home, reg: &Registry) -> Result<WallData> {
     for m in metas {
         let rel = m
             .uri
-            .strip_prefix("ctx://foundation/")
+            .strip_prefix("ctxa://foundation/")
             .unwrap_or(&m.uri);
         let brick = Brick {
             id: m.uri.clone(),
@@ -461,7 +461,7 @@ pub fn build_ungrouped(home: &Home, reg: &Registry) -> Result<WallData> {
     let store = Store::new(home, reg);
     let mut bricks = Vec::new();
     for repo in reg.ungrouped_repos() {
-        let uri_str = format!("ctx://repo/{}/repo.md", repo.id);
+        let uri_str = format!("ctxa://repo/{}/repo.md", repo.id);
         let meta = Uri::parse(&uri_str).ok().and_then(|u| store.read(&u).ok());
         bricks.push(Brick {
             id: uri_str.clone(),
@@ -526,9 +526,9 @@ fn collect_doc_refs(
     for rel in &doc.meta.related {
         seen_in_doc.insert(rel.clone());
     }
-    // Extract ctx:// URIs appearing in body
+    // Extract ctxa:// URIs appearing in body
     let mut rest = doc.body.as_str();
-    while let Some(start) = rest.find("ctx://") {
+    while let Some(start) = rest.find("ctxa://") {
         let slice = &rest[start..];
         let end = slice
             .find(|c: char| {
@@ -539,7 +539,7 @@ fn collect_doc_refs(
         if candidate.ends_with(".md") {
             seen_in_doc.insert(candidate.to_string());
         }
-        rest = &slice[end.max(6)..];
+        rest = &slice[end.max("ctxa://".len())..];
     }
 
     for u in seen_in_doc {
@@ -547,7 +547,7 @@ fn collect_doc_refs(
             continue;
         }
         *uri_ref_counts.entry(u.clone()).or_insert(0) += 1;
-        if u.starts_with("ctx://foundation/") {
+        if u.starts_with("ctxa://foundation/") {
             foundation_refs.insert(u);
         }
     }
@@ -618,7 +618,7 @@ mod tests {
         let reg = Registry::load(&home).unwrap();
         let store = Store::new(&home, &reg);
 
-        let dec_uri = Uri::parse("ctx://repo/app/knowledge/dec1.md").unwrap();
+        let dec_uri = Uri::parse("ctxa://repo/app/knowledge/dec1.md").unwrap();
         store
             .write(
                 &dec_uri,

@@ -16,7 +16,7 @@ import type {
 } from '../lib/types';
 import { useLlmStore } from '../store/llm';
 import { useUiStore } from '../store/ui';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import { TitleBar } from '../components/TitleBar';
 
@@ -47,6 +47,10 @@ export function SettingsPage() {
   const [indexBusy, setIndexBusy] = useState(false);
   const [mcpPortInput, setMcpPortInput] = useState('47315');
   const [llmPortInput, setLlmPortInput] = useState('0');
+  const [remoteBaseUrlInput, setRemoteBaseUrlInput] = useState('');
+  const [remoteApiKeyInput, setRemoteApiKeyInput] = useState('');
+  const [remoteModelInput, setRemoteModelInput] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
   const [mcpBusy, setMcpBusy] = useState(false);
   const [dlBusy, setDlBusy] = useState(false);
   const [testBusy, setTestBusy] = useState(false);
@@ -74,11 +78,22 @@ export function SettingsPage() {
           font_family: c.ui.font_family ?? 'Microsoft YaHei UI',
           font_size: c.ui.font_size ?? 15,
         },
-        llm: { ...c.llm, llama_server_path: cleanLlama, model_path: cleanModel },
+        llm: {
+          ...c.llm,
+          provider: c.llm.provider === 'cloud' ? 'cloud' : 'local',
+          llama_server_path: cleanLlama,
+          model_path: cleanModel,
+          remote_base_url: c.llm.remote_base_url ?? '',
+          remote_api_key: c.llm.remote_api_key ?? '',
+          remote_model: c.llm.remote_model ?? '',
+        },
       };
       setCfg(normalized);
       setMcpPortInput(String(normalized.mcp?.http_port ?? 47315));
       setLlmPortInput(String(normalized.llm.port ?? 0));
+      setRemoteBaseUrlInput(normalized.llm.remote_base_url ?? '');
+      setRemoteApiKeyInput(normalized.llm.remote_api_key ?? '');
+      setRemoteModelInput(normalized.llm.remote_model ?? '');
       applyUiPreferences(normalized.ui);
     });
     void api.getMcpSnippets().then(setSnippets);
@@ -187,6 +202,48 @@ export function SettingsPage() {
     await commitConfig({ ...cfg, llm: { ...cfg.llm, port: parsed } });
   };
 
+  const commitCloudFields = async (overrides?: Partial<Config['llm']>) => {
+    if (!cfg) return cfg;
+    const base = remoteBaseUrlInput.trim();
+    const key = remoteApiKeyInput.trim();
+    const model = remoteModelInput.trim();
+    const next: Config = {
+      ...cfg,
+      llm: {
+        ...cfg.llm,
+        remote_base_url: base,
+        remote_api_key: key,
+        remote_model: model,
+        ...overrides,
+      },
+    };
+    const changed =
+      base !== (cfg.llm.remote_base_url ?? '') ||
+      key !== (cfg.llm.remote_api_key ?? '') ||
+      model !== (cfg.llm.remote_model ?? '') ||
+      Boolean(overrides);
+    if (changed) {
+      await commitConfig(next);
+    }
+    return next;
+  };
+
+  const handleSwitchLlmProvider = async (provider: 'local' | 'cloud') => {
+    if (!cfg || (cfg.llm.provider ?? 'local') === provider) return;
+    setLlmErr(null);
+    setTestReply('');
+    await commitCloudFields({ provider });
+    await refreshLlm();
+  };
+
+  const handleToggleCloudLlm = async () => {
+    if (!cfg) return;
+    setLlmErr(null);
+    const nextEnabled = !cfg.llm.enabled;
+    await commitCloudFields({ provider: 'cloud', enabled: nextEnabled });
+    await refreshLlm();
+  };
+
   const handleDownloadAssets = async () => {
     setLlmErr(null);
     setDlBusy(true);
@@ -240,6 +297,9 @@ export function SettingsPage() {
     setTestReply('');
     setLlmErr(null);
     try {
+      if (cfg?.llm.provider === 'cloud') {
+        await commitCloudFields();
+      }
       const reply = await api.llmTest('你好，请用一句话介绍你自己');
       setTestReply(reply);
     } catch (e) {
@@ -510,7 +570,166 @@ export function SettingsPage() {
                   </div>
                 </div>
 
-                {/* llama.cpp component row (fused download / progress / installed) */}
+                {/* Model provider switcher: Local small model vs Cloud LLM */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <div>
+                    <div className="text-[13px] font-medium">{tr.llmProviderLabel}</div>
+                    <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                      {tr.llmProviderHint}
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-[8px] border border-[#E4E7EC] bg-[#F4F6F9] p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => void handleSwitchLlmProvider('local')}
+                      className={clsx(
+                        'rounded-[6px] px-3 py-1 text-xs transition-colors',
+                        (cfg.llm.provider ?? 'local') !== 'cloud'
+                          ? 'bg-white font-semibold text-zinc-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
+                          : 'text-zinc-600 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-200',
+                      )}
+                    >
+                      {tr.llmProviderLocal}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleSwitchLlmProvider('cloud')}
+                      className={clsx(
+                        'rounded-[6px] px-3 py-1 text-xs transition-colors',
+                        cfg.llm.provider === 'cloud'
+                          ? 'bg-white font-semibold text-zinc-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
+                          : 'text-zinc-600 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-200',
+                      )}
+                    >
+                      {tr.llmProviderCloud}
+                    </button>
+                  </div>
+                </div>
+
+                {cfg.llm.provider === 'cloud' ? (
+                  <div className="space-y-3 px-5 py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={clsx(
+                            'inline-block h-2 w-2 rounded-full',
+                            cfg.llm.enabled && remoteBaseUrlInput.trim()
+                              ? 'bg-emerald-500'
+                              : llmStatus.state === 'error'
+                                ? 'bg-red-500'
+                                : 'bg-slate-400',
+                          )}
+                        />
+                        <div>
+                          <div className="text-[13px] font-bold">{tr.cloudLlmTitle}</div>
+                          <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                            {!cfg.llm.enabled
+                              ? tr.cloudLlmStopped
+                              : remoteBaseUrlInput.trim()
+                                ? `${tr.cloudLlmReady} · ${remoteBaseUrlInput.trim()}`
+                                : tr.cloudLlmMissingUrl}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={testBusy || !remoteBaseUrlInput.trim()}
+                          onClick={() => void handleTestLlm()}
+                          className="rounded-[7px] border border-[#D4D8DF] bg-white px-3 py-1 text-xs text-zinc-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          {testBusy ? '…' : tr.testConnection}
+                        </button>
+                        <ToggleSwitch
+                          checked={cfg.llm.enabled}
+                          onChange={() => void handleToggleCloudLlm()}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      <label className="space-y-1 sm:col-span-2">
+                        <span className="block text-[11px] font-medium text-zinc-600 dark:text-slate-400">
+                          {tr.cloudBaseUrl}
+                        </span>
+                        <input
+                          type="text"
+                          value={remoteBaseUrlInput}
+                          onChange={(e) => setRemoteBaseUrlInput(e.target.value)}
+                          onBlur={() => void commitCloudFields()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void commitCloudFields();
+                          }}
+                          placeholder={tr.cloudBaseUrlPlaceholder}
+                          className="w-full rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        />
+                      </label>
+
+                      <label className="space-y-1">
+                        <span className="block text-[11px] font-medium text-zinc-600 dark:text-slate-400">
+                          {tr.cloudApiKey}
+                        </span>
+                        <div className="relative">
+                          <input
+                            type={showApiKey ? 'text' : 'password'}
+                            value={remoteApiKeyInput}
+                            onChange={(e) => setRemoteApiKeyInput(e.target.value)}
+                            onBlur={() => void commitCloudFields()}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void commitCloudFields();
+                            }}
+                            placeholder={tr.cloudApiKeyPlaceholder}
+                            className="w-full rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] py-1.5 pl-3 pr-8 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowApiKey((v) => !v)}
+                            title={showApiKey ? tr.hideSecret : tr.showSecret}
+                            aria-label={showApiKey ? tr.hideSecret : tr.showSecret}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-zinc-700 dark:hover:text-slate-200"
+                          >
+                            {showApiKey ? (
+                              <EyeSlashIcon className="h-3.5 w-3.5" />
+                            ) : (
+                              <EyeIcon className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </label>
+
+                      <label className="space-y-1">
+                        <span className="block text-[11px] font-medium text-zinc-600 dark:text-slate-400">
+                          {tr.cloudModel}
+                        </span>
+                        <input
+                          type="text"
+                          value={remoteModelInput}
+                          onChange={(e) => setRemoteModelInput(e.target.value)}
+                          onBlur={() => void commitCloudFields()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void commitCloudFields();
+                          }}
+                          placeholder={tr.cloudModelPlaceholder}
+                          className="w-full rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        />
+                      </label>
+                    </div>
+
+                    {(llmErr || llmStatus.message) && (
+                      <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-300">
+                        {llmErr || llmStatus.message}
+                      </div>
+                    )}
+                    {testReply && (
+                      <div className="rounded-lg bg-[#F4F6F9] px-3 py-2 text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-300">
+                        {testReply}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {/* llama.cpp component row (fused download / progress / installed) */}
                 {downloadingLlama && download ? (
                   <div className="space-y-2 bg-[#F0F7FF] px-5 py-3.5 dark:bg-blue-950/40">
                     <div className="flex items-center justify-between gap-3 text-xs">
@@ -711,6 +930,8 @@ export function SettingsPage() {
                       </div>
                     )}
                   </div>
+                )}
+                  </>
                 )}
               </div>
             </section>

@@ -70,7 +70,7 @@ pub fn tool_definitions() -> Vec<Value> {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "uri": { "type": "string", "description": "文档 URI，例如 ctx://repo/contexta/repo.md" }
+                    "uri": { "type": "string", "description": "文档 URI，例如 ctxa://repo/contexta/repo.md" }
                 },
                 "required": ["uri"]
             }
@@ -104,7 +104,7 @@ pub fn tool_definitions() -> Vec<Value> {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "target": { "type": "string", "description": "文档 URI（ctx://...）、代码路径（相对仓库根，可带 #符号，目录以 / 结尾）、或节点 key（code://...）" },
+                    "target": { "type": "string", "description": "文档 URI（ctxa://...）、代码路径（相对仓库根，可带 #符号，目录以 / 结尾）、或节点 key（code://...）" },
                     "cwd": { "type": "string", "description": "target 为代码路径时用于确定仓库" },
                     "direction": { "type": "string", "enum": ["out", "in", "both"], "default": "both" },
                     "relations": { "type": "array", "items": { "type": "string" }, "description": "限定关系类型；不填为全部" },
@@ -131,7 +131,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "write_doc",
-            "description": "创建或更新一份知识文档。禁止直接写入 ctx://foundation/knowledge/（请改用 propose_foundation）。",
+            "description": "创建或更新一份知识文档。禁止直接写入 ctxa://foundation/knowledge/（请改用 propose_foundation）。",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -624,7 +624,7 @@ fn parse_related_target(
     cwd: Option<&Path>,
 ) -> Result<(Target, Option<String>, Option<String>)> {
     let s = raw.trim();
-    if s.starts_with("ctx://") {
+    if s.starts_with("ctxa://") {
         let uri = Uri::parse(s)?;
         return Ok((Target::Doc(uri), None, None));
     }

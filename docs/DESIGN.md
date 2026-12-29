@@ -64,7 +64,7 @@ Contexta 是一个**以 AI 为主要读写者**的跨项目知识库桌面应用
 | 仓库 | `repo` | 一个 git 仓库。是最基本的知识单元载体：定位、技术栈、功能、结构、术语等。 |
 | 知识文档 | `doc` | 一个 `.md` 文件，是所有知识的基本存储单位。 |
 | 知识根目录 | `knowledge root` | 某一层（某个项目 / 仓库 / 基石）的文档所在目录。 |
-| 文档 URI | `ctx://...` | 文档的全局唯一地址，见 §5.4。 |
+| 文档 URI | `ctxa://...` | 文档的全局唯一地址，见 §5.4。 |
 | 待办 | `todo` / inbox item | 需要人类确认或处理的事项，显示在主页。 |
 | 知识墙 | `wall` | 项目主页的可视化，每块"砖"是一份文档或一个术语。 |
 | 潜意识 | `subconscious` | 本地小模型的后台任务框架（MVP 只实现"仓库初始化"）。 |
@@ -243,7 +243,7 @@ generality: project                 # project | candidate | foundation，默认�
 author: claude-code                 # 最后写入者：claude-code | codex | cursor | minicpm | user | ...
 created: 2026-12-22T16:00:00+08:00
 updated: 2026-12-22T16:30:00+08:00
-related: [ctx://repo/contexta/tech-stack.md]
+related: [ctxa://repo/contexta/tech-stack.md]
 ---
 ```
 
@@ -284,9 +284,9 @@ summary: Contexta 桌面应用本体
 
 | 层 | URI 格式 | 示例 |
 |---|---|---|
-| 基石层 | `ctx://foundation/<相对路径>` | `ctx://foundation/preferences/coding-style.md` |
-| 项目层 | `ctx://project/<project-slug>/<相对路径>` | `ctx://project/contexta-suite/roadmap.md` |
-| 仓库层 | `ctx://repo/<repo-id>/<相对路径>` | `ctx://repo/contexta/knowledge/tauri-ipc.md` |
+| 基石层 | `ctxa://foundation/<相对路径>` | `ctxa://foundation/preferences/coding-style.md` |
+| 项目层 | `ctxa://project/<project-slug>/<相对路径>` | `ctxa://project/contexta-suite/roadmap.md` |
+| 仓库层 | `ctxa://repo/<repo-id>/<相对路径>` | `ctxa://repo/contexta/knowledge/tauri-ipc.md` |
 
 规则：
 - 相对路径用 `/` 分隔，必须以 `.md` 结尾，不得包含 `..`、`\`、绝对路径或以 `.` 开头的路径段。
@@ -452,7 +452,7 @@ flowchart TD
 - 创建项目：输入名称 → 生成 slug（规则同 §6.2，冲突加后缀）→ 按模板创建 `projects/<slug>/`。
 - 重命名：只改 `name`，slug 不变。
 - 删除：从注册表删除，并把 `projects/<slug>/` 移到 `~/.contexta/trash/<slug>-<时间戳>/`，不直接删除。
-- 每次项目的仓库列表变化时，自动重写 `project.md` 中 `## 包含的仓库` 小节，格式为 `- [<repo name>](ctx://repo/<id>/repo.md) — <repo.md 的 summary>`。该小节以外的内容不动。
+- 每次项目的仓库列表变化时，自动重写 `project.md` 中 `## 包含的仓库` 小节，格式为 `- [<repo name>](ctxa://repo/<id>/repo.md) — <repo.md 的 summary>`。该小节以外的内容不动。
 
 ### 6.6 从工作目录解析上下文（`core::registry::resolve_cwd`）
 输入任意路径 `cwd`，返回：
@@ -517,12 +517,12 @@ args = []
    - 踩了坑并解决 → 新建 `knowledge/<主题>.md`，kind 为 `pitfall`。
    写入前先 `read_doc` 读取最新内容，在其基础上修改，不要整篇覆盖掉别人写的内容。
 4. **判断通用性**：如果某条知识不依赖当前项目、在其他项目中也成立（例如某个库的通用用法或坑），在仓库/项目层写好后调用 `propose_foundation`，说明你的判断和依据。不要直接写入基石层，由用户确认。
-5. 必须遵守 `ctx://foundation/preferences/` 下的用户偏好。
+5. 必须遵守 `ctxa://foundation/preferences/` 下的用户偏好。
 ```
 
 ### 7.4 通用约定
 - 所有工具的返回值都是 MCP `content` 中的**一段文本**：先写给模型看的 Markdown 说明，必要时附带一个 ```json 代码块，放结构化数据。
-- 出错时设置 `isError: true`，文本以错误码开头，例如 `NOT_FOUND: ctx://repo/x/a.md 不存在`。
+- 出错时设置 `isError: true`，文本以错误码开头，例如 `NOT_FOUND: ctxa://repo/x/a.md 不存在`。
 - 错误码：`INVALID_ARGUMENT`、`INVALID_URI`、`INVALID_PATH`、`NOT_FOUND`、`NOT_REGISTERED`、`CONFLICT`、`REPO_ID_CONFLICT`、`FORBIDDEN`、`LOCK_TIMEOUT`、`INTERNAL`。
 - 所有接收 `cwd` 的工具，`cwd` 都可以是仓库内的任意子目录。
 
@@ -551,10 +551,10 @@ args = []
 ## 1. 用户偏好（基石层，必须遵守）
 <foundation/preferences/*.md 的正文全文，按文件名排序>
 
-## 2. 当前仓库：<repo name>（ctx://repo/<id>/repo.md）
+## 2. 当前仓库：<repo name>（ctxa://repo/<id>/repo.md）
 <repo.md 正文全文>
 
-## 3. 所属项目：<project name>（ctx://project/<slug>/project.md）
+## 3. 所属项目：<project name>（ctxa://project/<slug>/project.md）
 <project.md 正文全文；属于多个项目时每个项目各一节>
 
 ## 4. 文档索引
@@ -641,7 +641,7 @@ args = []
 }
 ```
 行为：
-- **禁止写入** `ctx://foundation/knowledge/...`，返回 `FORBIDDEN`，并提示改用 `propose_foundation`。`ctx://foundation/preferences/...` 允许写入（用户可能让 AI 记录偏好）。
+- **禁止写入** `ctxa://foundation/knowledge/...`，返回 `FORBIDDEN`，并提示改用 `propose_foundation`。`ctxa://foundation/preferences/...` 允许写入（用户可能让 AI 记录偏好）。
 - 文件已存在时：保留 `created`、未知字段和 `generality`；未提供的可选字段保留原值；`updated` 设为当前时间。
 - 提供了 `base_updated` 但与文件当前的 `updated` 不一致时，返回 `CONFLICT`，并附上当前最新的 `updated`。
 - `summary` 未提供且原文件也没有时，取正文第一段的前 80 个字。
@@ -702,7 +702,7 @@ args = []
 无参数。返回所有项目及其仓库（id、name、path、storage），以及未分组的仓库。
 
 ### 7.6 MCP Resources（P1）
-把每份文档暴露为资源 `ctx://...`，供支持 resources 的客户端直接浏览。MVP 不做。
+把每份文档暴露为资源 `ctxa://...`，供支持 resources 的客户端直接浏览。MVP 不做。
 
 ---
 
@@ -904,9 +904,9 @@ README 摘录：
 **`foundation_proposal`**
 - `accept`（参数 `target_path`，默认取 `suggested_path`，再没有就用 `knowledge/<原文件名>`）：
   1. 目标文件已存在时，在文件名后加 `-2`、`-3`。
-  2. 把原文档的内容写入 `ctx://foundation/<target_path>`，设置 `generality: foundation`、`status: active`，保留 `created`，更新 `updated`。
+  2. 把原文档的内容写入 `ctxa://foundation/<target_path>`，设置 `generality: foundation`、`status: active`，保留 `created`，更新 `updated`。
   3. **删除原文件，不留旧副本或指路文档**。
-  4. **改写全库引用**：扫描基石层、所有项目层、所有仓库层的 `.md` 文档，将其 frontmatter 的 `related` 字段和正文中的所有旧 URI 字符串替换为新的 `ctx://foundation/<target_path>`（只写有实际变化的文档，且不覆盖其 `author`）。
+  4. **改写全库引用**：扫描基石层、所有项目层、所有仓库层的 `.md` 文档，将其 frontmatter 的 `related` 字段和正文中的所有旧 URI 字符串替换为新的 `ctxa://foundation/<target_path>`（只写有实际变化的文档，且不覆盖其 `author`）。
   5. `resolution.note` 记录最终的 URI 和改写的引用文档数量。
 - `reject`（保留在项目）：原文档设置 `generality: project`，并加上字段 `foundation_rejected: true`。之后对它再调用 `propose_foundation` 会返回 `CONFLICT: 用户此前已拒绝`。
 
@@ -1067,7 +1067,7 @@ const renderers: Record<string, WallRenderer> = { bricks: BrickWall /*, graph: G
 ### 11.4 文档抽屉
 - 从右侧滑出，宽度为窗口的 60%，按 Esc 关闭。
 - 头部：标题；kind / status / author / updated 标签；URI（点击复制）；按钮"在资源管理器中显示""编辑"。
-- 正文：`react-markdown` + `remark-gfm` + `rehype-slug`。`ctx://` 链接在抽屉内跳转；普通 http 链接用系统浏览器打开（`plugin-opener`）。
+- 正文：`react-markdown` + `remark-gfm` + `rehype-slug`。`ctxa://` 链接在抽屉内跳转；普通 http 链接用系统浏览器打开（`plugin-opener`）。
 - 编辑模式：用等宽字体的 textarea 编辑原文（包括 frontmatter）。保存时调用 `write_doc_raw`，`author` 会被强制设为 `user`。MVP 不做所见即所得编辑。
 
 ### 11.5 Tauri 命令（`src-tauri/src/commands/`）

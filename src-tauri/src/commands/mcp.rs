@@ -54,7 +54,7 @@ const AGENT_RULES: &str = r#"## Contexta 知识库规则
    - 写文档时，如果内容针对具体代码，在 `code_refs` 中列出相关的文件、目录或符号（如 `src/store.rs#Store::write`），方便以后按代码找到这份知识。
    写入前先 `read_doc` 读取最新内容，在其基础上修改，不要整篇覆盖掉别人写的内容。
 4. **判断通用性**：如果某条知识不依赖当前项目、在其他项目中也成立（例如某个库的通用用法或坑），在仓库/项目层写好后调用 `propose_foundation`，说明你的判断和依据。不要直接写入基石层，由用户确认。
-5. 必须遵守 `ctx://foundation/preferences/` 下的用户偏好。
+5. 必须遵守 `ctxa://foundation/preferences/` 下的用户偏好。
 6. **修改代码前**：可以调用 `get_related` 查看这个文件或符号关联的决策和踩坑记录，以及它的调用方。"#;
 
 #[tauri::command]

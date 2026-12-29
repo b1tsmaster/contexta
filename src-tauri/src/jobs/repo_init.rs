@@ -47,7 +47,10 @@ where
     write_text_atomic(&home.repo_facts_cache(repo_id), &format!("{facts_json}\n"))
         .map_err(|e| e.to_string())?;
 
-    let ctx_size = Config::load(home).map(|c| c.llm.ctx_size).unwrap_or(8192);
+    let cfg = Config::load(home).ok();
+    let ctx_size = cfg.as_ref().map(|c| c.llm.ctx_size).unwrap_or(8192);
+    let is_cloud = cfg.as_ref().map(|c| c.llm.is_cloud()).unwrap_or(false);
+    let doc_author = if is_cloud { "cloud" } else { "minicpm" };
     let llm_used = client.is_some();
     let store = Store::new(home, &reg);
 
@@ -84,19 +87,22 @@ where
 
     let mut written_uris = Vec::new();
 
-    // Helper: only overwrite docs that are still draft + (user or minicpm)
+    // Helper: only overwrite docs that are still draft + (user or minicpm or cloud)
     let can_overwrite = |uri: &Uri| -> bool {
         match store.read(uri) {
             Ok(doc) => {
                 doc.meta.status == "draft"
-                    && matches!(doc.meta.author.as_deref(), Some("user") | Some("minicpm") | None)
+                    && matches!(
+                        doc.meta.author.as_deref(),
+                        Some("user") | Some("minicpm") | Some("cloud") | None
+                    )
             }
             Err(_) => true,
         }
     };
 
     // 2a. structure.md
-    let structure_uri = Uri::parse(&format!("ctx://repo/{repo_id}/structure.md")).map_err(|e| e.to_string())?;
+    let structure_uri = Uri::parse(&format!("ctxa://repo/{repo_id}/structure.md")).map_err(|e| e.to_string())?;
     if can_overwrite(&structure_uri) {
         progress("generating", "生成 structure.md...");
         let desc = if let Some(c) = client {
@@ -121,7 +127,7 @@ where
                     kind: Some("structure".to_string()),
                     summary: Some(format!("{} 目录结构说明", facts.name)),
                     status: Some("draft".to_string()),
-                    author: "minicpm".to_string(),
+                    author: doc_author.to_string(),
                     ..Default::default()
                 },
             )
@@ -130,7 +136,7 @@ where
     }
 
     // 2b. tech-stack.md
-    let tech_uri = Uri::parse(&format!("ctx://repo/{repo_id}/tech-stack.md")).map_err(|e| e.to_string())?;
+    let tech_uri = Uri::parse(&format!("ctxa://repo/{repo_id}/tech-stack.md")).map_err(|e| e.to_string())?;
     if can_overwrite(&tech_uri) {
         progress("generating", "生成 tech-stack.md...");
         let tech_names = collect_tech_names(&facts);
@@ -181,7 +187,7 @@ where
                     kind: Some("tech-stack".to_string()),
                     summary: Some(format!("{} 技术栈", facts.name)),
                     status: Some("draft".to_string()),
-                    author: "minicpm".to_string(),
+                    author: doc_author.to_string(),
                     ..Default::default()
                 },
             )
@@ -190,7 +196,7 @@ where
     }
 
     // 2c. repo.md
-    let repo_uri = Uri::parse(&format!("ctx://repo/{repo_id}/repo.md")).map_err(|e| e.to_string())?;
+    let repo_uri = Uri::parse(&format!("ctxa://repo/{repo_id}/repo.md")).map_err(|e| e.to_string())?;
     if can_overwrite(&repo_uri) {
         progress("generating", "生成 repo.md...");
         let positioning = if let Some(c) = client {
@@ -230,7 +236,7 @@ where
                     kind: Some("overview".to_string()),
                     summary: Some(positioning.chars().take(80).collect()),
                     status: Some("draft".to_string()),
-                    author: "minicpm".to_string(),
+                    author: doc_author.to_string(),
                     ..Default::default()
                 },
             )
@@ -239,7 +245,7 @@ where
     }
 
     // 2d. features.md
-    let feat_uri = Uri::parse(&format!("ctx://repo/{repo_id}/features.md")).map_err(|e| e.to_string())?;
+    let feat_uri = Uri::parse(&format!("ctxa://repo/{repo_id}/features.md")).map_err(|e| e.to_string())?;
     if can_overwrite(&feat_uri) {
         progress("generating", "生成 features.md...");
         let done_list = if let Some(c) = client {
@@ -262,7 +268,7 @@ where
                     kind: Some("features".to_string()),
                     summary: Some(format!("{} 功能清单", facts.name)),
                     status: Some("draft".to_string()),
-                    author: "minicpm".to_string(),
+                    author: doc_author.to_string(),
                     ..Default::default()
                 },
             )
@@ -278,9 +284,13 @@ where
 
     // Create review todo
     let note = if llm_used {
-        "本地小模型已根据仓库扫描结果生成以下草稿文档，请抽查确认："
+        if is_cloud {
+            "云端大模型已根据仓库扫描结果生成以下草稿文档，请抽查确认："
+        } else {
+            "本地小模型已根据仓库扫描结果生成以下草稿文档，请抽查确认："
+        }
     } else {
-        "本地小模型当前未启动/不可用，已先生成确定性部分（目录树与技术栈表格），待模型就绪后可点击「重新生成」："
+        "模型当前未启动/不可用，已先生成确定性部分（目录树与技术栈表格），待模型就绪后可点击「重新生成」："
     };
     let list_md = written_uris
         .iter()
@@ -304,7 +314,7 @@ where
             "docs": written_uris,
             "llm_used": llm_used,
         }),
-        "minicpm",
+        doc_author,
     )
     .map_err(|e| e.to_string())?;
 

@@ -145,10 +145,13 @@ export function TrayMenu() {
 
   const llmBusy = llmStatus.state === 'starting' || llmStatus.state === 'stopping';
   const llmOn = llmStatus.state === 'ready';
+  const isCloudLlm = llmStatus.provider === 'cloud';
   const llmColor: LightColor = llmBusy ? 'yellow' : llmOn ? 'green' : 'red';
   const llmSub =
     llmStatus.state === 'ready'
-      ? '运行中'
+      ? isCloudLlm
+        ? '已启用'
+        : '运行中'
       : llmStatus.state === 'starting'
         ? '启动中…'
         : llmStatus.state === 'stopping'
@@ -186,13 +189,15 @@ export function TrayMenu() {
           type="button"
           onClick={() => void toggleLlm()}
           disabled={llmStatus.state === 'stopping'}
-          title={llmStatus.message ?? '点击切换本地小模型服务'}
+          title={llmStatus.message ?? (isCloudLlm ? '点击切换云端大模型' : '点击切换本地小模型服务')}
           className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-slate-100 disabled:cursor-wait dark:hover:bg-slate-800/80"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <StatusDot color={llmColor} pulse={llmBusy} />
             <div className="min-w-0">
-              <div className="text-[13px] font-medium leading-tight">本地模型</div>
+              <div className="text-[13px] font-medium leading-tight">
+                {isCloudLlm ? '云端模型' : '本地模型'}
+              </div>
               <div className="mt-0.5 truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
                 {llmSub}
               </div>

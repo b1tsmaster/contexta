@@ -413,7 +413,7 @@ mod tests {
         let store = Store::new(&home, &reg);
 
         // Forbidden write to foundation/knowledge/
-        let fk = Uri::parse("ctx://foundation/knowledge/test.md").unwrap();
+        let fk = Uri::parse("ctxa://foundation/knowledge/test.md").unwrap();
         let err = store
             .write(
                 &fk,
@@ -428,7 +428,7 @@ mod tests {
         assert_eq!(err.code(), "FORBIDDEN");
 
         // Create doc
-        let u = Uri::parse("ctx://repo/r1/knowledge/ipc.md").unwrap();
+        let u = Uri::parse("ctxa://repo/r1/knowledge/ipc.md").unwrap();
         let r1 = store
             .write(
                 &u,

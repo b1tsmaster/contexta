@@ -17,8 +17,8 @@ pub enum Uri {
 impl Uri {
     pub fn parse(s: &str) -> Result<Uri> {
         let rest = s
-            .strip_prefix("ctx://")
-            .ok_or_else(|| CoreError::InvalidUri(format!("URI 必须以 ctx:// 开头: {s}")))?;
+            .strip_prefix("ctxa://")
+            .ok_or_else(|| CoreError::InvalidUri(format!("URI 必须以 ctxa:// 开头: {s}")))?;
 
         let (kind, tail) = rest
             .split_once('/')
@@ -110,7 +110,7 @@ impl Uri {
         Ok(path)
     }
 
-    /// Map an arbitrary disk path back to a `ctx://` URI if it falls inside a known knowledge root.
+    /// Map an arbitrary disk path back to a `ctxa://` URI if it falls inside a known knowledge root.
     pub fn from_path(path: &Path, home: &Home, reg: &Registry) -> Option<Uri> {
         let norm = normalize_path(path);
         if norm.extension().and_then(|e| e.to_str()) != Some("md") {
@@ -156,9 +156,9 @@ impl Uri {
 impl fmt::Display for Uri {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Uri::Foundation { rel } => write!(f, "ctx://foundation/{rel}"),
-            Uri::Project { slug, rel } => write!(f, "ctx://project/{slug}/{rel}"),
-            Uri::Repo { id, rel } => write!(f, "ctx://repo/{id}/{rel}"),
+            Uri::Foundation { rel } => write!(f, "ctxa://foundation/{rel}"),
+            Uri::Project { slug, rel } => write!(f, "ctxa://project/{slug}/{rel}"),
+            Uri::Repo { id, rel } => write!(f, "ctxa://repo/{id}/{rel}"),
         }
     }
 }
@@ -220,18 +220,18 @@ mod tests {
     #[test]
     fn valid_uris() {
         assert_eq!(
-            Uri::parse("ctx://foundation/preferences/coding-style.md").unwrap().to_string(),
-            "ctx://foundation/preferences/coding-style.md"
+            Uri::parse("ctxa://foundation/preferences/coding-style.md").unwrap().to_string(),
+            "ctxa://foundation/preferences/coding-style.md"
         );
         assert_eq!(
-            Uri::parse("ctx://project/contexta-suite/roadmap.md").unwrap(),
+            Uri::parse("ctxa://project/contexta-suite/roadmap.md").unwrap(),
             Uri::Project {
                 slug: "contexta-suite".to_string(),
                 rel: "roadmap.md".to_string()
             }
         );
         assert_eq!(
-            Uri::parse("ctx://repo/contexta/knowledge/tauri-ipc.md").unwrap(),
+            Uri::parse("ctxa://repo/contexta/knowledge/tauri-ipc.md").unwrap(),
             Uri::Repo {
                 id: "contexta".to_string(),
                 rel: "knowledge/tauri-ipc.md".to_string()
@@ -243,14 +243,14 @@ mod tests {
     fn invalid_uris() {
         let bad = [
             "http://example.com/a.md",
-            "ctx://repo/contexta/../secret.md",
-            "ctx://repo/contexta/a\\b.md",
-            "ctx://repo/contexta/notes.txt",
-            "ctx://repo/contexta/.local/wall.md",
-            "ctx://foundation/.hidden.md",
-            "ctx://project/BAD_ID/a.md",
-            "ctx://repo/a//b.md",
-            "ctx://unknown/a.md",
+            "ctxa://repo/contexta/../secret.md",
+            "ctxa://repo/contexta/a\\b.md",
+            "ctxa://repo/contexta/notes.txt",
+            "ctxa://repo/contexta/.local/wall.md",
+            "ctxa://foundation/.hidden.md",
+            "ctxa://project/BAD_ID/a.md",
+            "ctxa://repo/a//b.md",
+            "ctxa://unknown/a.md",
         ];
         for b in bad {
             assert!(Uri::parse(b).is_err(), "should fail: {b}");

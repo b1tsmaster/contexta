@@ -81,13 +81,13 @@ function getDocBadge(uri: string, tr: ReturnType<typeof t>): {
   badge: string;
   badgeTone: 'amber' | 'sky' | 'emerald' | 'blue';
 } {
-  if (uri.startsWith('ctx://foundation/skills/')) {
+  if (uri.startsWith('ctxa://foundation/skills/')) {
     return { badge: tr.badgeSkill, badgeTone: 'amber' };
   }
-  if (uri.startsWith('ctx://foundation/')) {
+  if (uri.startsWith('ctxa://foundation/')) {
     return { badge: tr.badgeKnowledge, badgeTone: 'sky' };
   }
-  if (uri.startsWith('ctx://repo/')) {
+  if (uri.startsWith('ctxa://repo/')) {
     return { badge: tr.badgeRepo, badgeTone: 'emerald' };
   }
   return { badge: tr.badgeProject, badgeTone: 'blue' };

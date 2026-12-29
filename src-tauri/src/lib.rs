@@ -104,10 +104,16 @@ pub fn run() {
             // Check & download updates in the background
             updater.spawn_background_check();
 
-            // Auto-start local LLM if both llama-server and model are installed
+            // Auto-start local LLM only in local mode when assets exist; in cloud mode just sync status.
             let assets = downloads.check_assets(&home_for_setup);
             if let Ok(cfg) = Config::load(&home_for_setup) {
-                if cfg.llm.enabled && cfg.llm.auto_start && assets.ready {
+                if cfg.llm.is_cloud() {
+                    let rt_clone = llm_rt.clone();
+                    let cfg_clone = cfg.clone();
+                    tauri::async_runtime::spawn(async move {
+                        rt_clone.sync_with_config(&cfg_clone).await;
+                    });
+                } else if cfg.llm.enabled && cfg.llm.auto_start && assets.ready {
                     let rt_clone = llm_rt.clone();
                     tauri::async_runtime::spawn(async move {
                         if let Err(e) = rt_clone.start().await {

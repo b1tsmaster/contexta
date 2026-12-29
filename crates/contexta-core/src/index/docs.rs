@@ -163,7 +163,7 @@ pub fn extract_doc(doc: &Doc, tok: &Tokenizer) -> ExtractedDoc {
         fts_body_buf.push_str(&cleaned_for_fts);
         fts_body_buf.push('\n');
 
-        // Extract ctx:// links
+        // Extract ctxa:// links
         for uri_str in extract_ctx_uris(line) {
             mentions.push(ExtractedMention {
                 rel: "links_to".to_string(),
@@ -321,7 +321,7 @@ fn strip_html_comments(line: &str) -> String {
 fn extract_ctx_uris(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut rest = line;
-    while let Some(pos) = rest.find("ctx://") {
+    while let Some(pos) = rest.find("ctxa://") {
         let sub = &rest[pos..];
         let end = sub
             .find(|c: char| {
@@ -329,7 +329,7 @@ fn extract_ctx_uris(line: &str) -> Vec<String> {
             })
             .unwrap_or(sub.len());
         let candidate = sub[..end].trim_end_matches(['.', ',', ';', '。', '，', '；']);
-        if candidate.len() > "ctx://".len() {
+        if candidate.len() > "ctxa://".len() {
             out.push(candidate.to_string());
         }
         rest = &sub[end..];
@@ -368,7 +368,7 @@ fn extract_inline_codes(line: &str) -> Vec<String> {
 }
 
 fn looks_like_code_path(s: &str) -> bool {
-    if s.is_empty() || s.contains(char::is_whitespace) || s.starts_with("ctx://") || s.starts_with("http") {
+    if s.is_empty() || s.contains(char::is_whitespace) || s.starts_with("ctxa://") || s.starts_with("http") {
         return false;
     }
     let clean = strip_line_suffix(s);
@@ -399,7 +399,7 @@ fn strip_line_suffix(s: &str) -> String {
 }
 
 fn classify_code_mention(code: &str) -> Option<String> {
-    if code.is_empty() || code.contains(char::is_whitespace) || code.starts_with("ctx://") || code.starts_with("http") {
+    if code.is_empty() || code.contains(char::is_whitespace) || code.starts_with("ctxa://") || code.starts_with("http") {
         return None;
     }
     if looks_like_code_path(code) {

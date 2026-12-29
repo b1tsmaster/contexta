@@ -346,16 +346,16 @@ export interface KnowledgeBlock {
 1. **剔除已软废弃文档**：过滤掉所有 `doc.status === 'deprecated'` 的文档（它们既不展示，也不计入矩形面积权重 `docs.length`）。
 2. **基石层剔除系统引导 `README.md` 并分组**：
    - 调用 `api.listDocs('foundation')` 后：
-   - 忽略 `doc.uri === 'ctx://foundation/README.md'`；
-   - `doc.uri.startsWith('ctx://foundation/preferences/')` 的文档归入 `foundation:preferences`（标题：`个人偏好` / `Preferences`）；
-   - `doc.uri.startsWith('ctx://foundation/knowledge/')`（以及其余非 `README.md` 文档）归入 `foundation:knowledge`（标题：`通用知识库` / `General Knowledge`）。
+   - 忽略 `doc.uri === 'ctxa://foundation/README.md'`；
+   - `doc.uri.startsWith('ctxa://foundation/preferences/')` 的文档归入 `foundation:preferences`（标题：`个人偏好` / `Preferences`）；
+   - `doc.uri.startsWith('ctxa://foundation/knowledge/')`（以及其余非 `README.md` 文档）归入 `foundation:knowledge`（标题：`通用知识库` / `General Knowledge`）。
 
 ### 4.3 块内文档的确定性优先级排序（`sortDocsDeterministically`）
 
 为了让每个矩形内部的文件顺序**每次打开也 100% 恒定**，且让核心概览文件始终排在第一排，对每个块内的 `DocMeta[]` 按以下全序规则排序：
 
 1. **核心文件名优先级（升序权重越小越靠前）**：
-   - 从 `doc.uri` 提取相对路径（如 `ctx://repo/<id>/<rel>` 取 `<rel>`）：
+   - 从 `doc.uri` 提取相对路径（如 `ctxa://repo/<id>/<rel>` 取 `<rel>`）：
    - `0`: `repo.md` 或 `project.md`
    - `1`: `tech-stack.md` 或 `architecture.md`
    - `2`: `features.md` 或 `roadmap.md`

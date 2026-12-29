@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::{Config, LlmConfig};
 use crate::error::{CoreError, Result};
 use crate::paths::Home;
 
@@ -51,6 +52,8 @@ impl Default for ChatOptions {
 #[derive(Debug, Clone)]
 pub struct LlmClient {
     base_url: String,
+    api_key: Option<String>,
+    model: Option<String>,
     http: reqwest::Client,
 }
 
@@ -60,9 +63,61 @@ impl LlmClient {
             .build()
             .map_err(|e| CoreError::Internal(format!("创建 HTTP 客户端失败: {e}")))?;
         Ok(Self {
-            base_url: base_url.into().trim_end_matches('/').to_string(),
+            base_url: base_url.into().trim().trim_end_matches('/').to_string(),
+            api_key: None,
+            model: Some("local".to_string()),
             http,
         })
+    }
+
+    pub fn new_remote(
+        base_url: impl Into<String>,
+        api_key: Option<String>,
+        model: Option<String>,
+    ) -> Result<Self> {
+        let base = base_url.into().trim().trim_end_matches('/').to_string();
+        if base.is_empty() {
+            return Err(CoreError::InvalidArgument(
+                "云端模型 Base URL 不能为空".to_string(),
+            ));
+        }
+        let http = reqwest::Client::builder()
+            .build()
+            .map_err(|e| CoreError::Internal(format!("创建 HTTP 客户端失败: {e}")))?;
+        Ok(Self {
+            base_url: base,
+            api_key: api_key
+                .map(|k| k.trim().to_string())
+                .filter(|k| !k.is_empty()),
+            model: model
+                .map(|m| m.trim().to_string())
+                .filter(|m| !m.is_empty()),
+            http,
+        })
+    }
+
+    pub fn from_cloud_config(cfg: &LlmConfig) -> Result<Option<Self>> {
+        if !cfg.is_cloud() || !cfg.enabled {
+            return Ok(None);
+        }
+        let base = cfg.remote_base_url.trim();
+        if base.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(Self::new_remote(
+            base,
+            Some(cfg.remote_api_key.clone()),
+            Some(cfg.remote_model.clone()),
+        )?))
+    }
+
+    pub fn from_home(home: &Home) -> Result<Option<Self>> {
+        if let Ok(cfg) = Config::load(home) {
+            if cfg.llm.is_cloud() {
+                return Self::from_cloud_config(&cfg.llm);
+            }
+        }
+        Self::from_runtime(home)
     }
 
     pub fn from_runtime(home: &Home) -> Result<Option<Self>> {
@@ -102,6 +157,52 @@ impl LlmClient {
         }
     }
 
+    async fn resolve_model_name(&self) -> Result<String> {
+        if let Some(ref m) = self.model {
+            return Ok(m.clone());
+        }
+        let url = models_url(&self.base_url);
+        let mut req = self.http.get(&url).timeout(Duration::from_secs(10));
+        if let Some(ref key) = self.api_key {
+            req = req.bearer_auth(key);
+        }
+        let resp = req.send().await.map_err(|e| {
+            CoreError::Internal(format!(
+                "未填写模型名，尝试从 {url} 自动获取模型列表失败: {e}"
+            ))
+        })?;
+        if !resp.status().is_success() {
+            let status = resp.status();
+            return Err(CoreError::Internal(format!(
+                "未填写模型名，且 {url} 返回错误 {status}，请在设置中填写模型名称"
+            )));
+        }
+
+        #[derive(Deserialize)]
+        struct ModelsResp {
+            #[serde(default)]
+            data: Vec<ModelEntry>,
+        }
+        #[derive(Deserialize)]
+        struct ModelEntry {
+            id: String,
+        }
+
+        let parsed: ModelsResp = resp.json().await.map_err(|e| {
+            CoreError::Internal(format!("解析模型列表响应失败: {e}，请在设置中填写模型名称"))
+        })?;
+        parsed
+            .data
+            .into_iter()
+            .map(|m| m.id)
+            .find(|id| !id.trim().is_empty())
+            .ok_or_else(|| {
+                CoreError::Internal(
+                    "模型列表为空，请在设置中手动填写模型名称".to_string(),
+                )
+            })
+    }
+
     pub async fn chat(&self, msgs: &[ChatMessage], opts: &ChatOptions) -> Result<String> {
         // Rough token guard (chars / 2)
         let budget_tokens = opts
@@ -121,6 +222,8 @@ impl LlmClient {
             }
         }
 
+        let model_name = self.resolve_model_name().await?;
+
         #[derive(Serialize)]
         struct Body<'a> {
             model: &'a str,
@@ -133,7 +236,7 @@ impl LlmClient {
         }
 
         let body = Body {
-            model: "local",
+            model: &model_name,
             messages: &adjusted,
             temperature: opts.temperature,
             max_tokens: opts.max_tokens,
@@ -141,21 +244,25 @@ impl LlmClient {
             stop: &opts.stop,
         };
 
-        let url = format!("{}/v1/chat/completions", self.base_url);
-        let resp = self
+        let url = chat_completions_url(&self.base_url);
+        let mut req = self
             .http
             .post(&url)
             .timeout(Duration::from_secs(opts.timeout_secs))
-            .json(&body)
+            .json(&body);
+        if let Some(ref key) = self.api_key {
+            req = req.bearer_auth(key);
+        }
+        let resp = req
             .send()
             .await
-            .map_err(|e| CoreError::Internal(format!("调用本地模型失败: {e}")))?;
+            .map_err(|e| CoreError::Internal(format!("调用模型接口失败: {e}")))?;
 
         if !resp.status().is_success() {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
             return Err(CoreError::Internal(format!(
-                "本地模型返回错误 {status}: {text}"
+                "模型接口返回错误 {status}: {text}"
             )));
         }
 
@@ -169,20 +276,54 @@ impl LlmClient {
         }
         #[derive(Deserialize)]
         struct RespMsg {
-            content: String,
+            #[serde(default)]
+            content: Option<String>,
         }
 
         let parsed: Resp = resp
             .json()
             .await
-            .map_err(|e| CoreError::Internal(format!("解析本地模型响应失败: {e}")))?;
+            .map_err(|e| CoreError::Internal(format!("解析模型响应失败: {e}")))?;
         let raw = parsed
             .choices
             .first()
-            .map(|c| c.message.content.clone())
+            .and_then(|c| c.message.content.clone())
             .unwrap_or_default();
 
         Ok(strip_think_tags(&raw))
+    }
+}
+
+fn ends_with_version_segment(base: &str) -> bool {
+    let trimmed = base.trim_end_matches('/');
+    let Some(last) = trimmed.rsplit('/').next() else {
+        return false;
+    };
+    let Some(digits) = last.strip_prefix('v') else {
+        return false;
+    };
+    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+}
+
+pub fn chat_completions_url(base_url: &str) -> String {
+    let trimmed = base_url.trim().trim_end_matches('/');
+    if trimmed.ends_with("/chat/completions") {
+        trimmed.to_string()
+    } else if ends_with_version_segment(trimmed) {
+        format!("{trimmed}/chat/completions")
+    } else {
+        format!("{trimmed}/v1/chat/completions")
+    }
+}
+
+pub fn models_url(base_url: &str) -> String {
+    let trimmed = base_url.trim().trim_end_matches('/');
+    if let Some(prefix) = trimmed.strip_suffix("/chat/completions") {
+        format!("{prefix}/models")
+    } else if ends_with_version_segment(trimmed) {
+        format!("{trimmed}/models")
+    } else {
+        format!("{trimmed}/v1/models")
     }
 }
 
@@ -217,5 +358,58 @@ fn is_pid_alive(pid: u32) -> bool {
     #[cfg(not(windows))]
     {
         std::path::Path::new(&format!("/proc/{pid}")).exists()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn url_resolution_handles_common_openai_base_urls() {
+        assert_eq!(
+            chat_completions_url("http://127.0.0.1:8080"),
+            "http://127.0.0.1:8080/v1/chat/completions"
+        );
+        assert_eq!(
+            chat_completions_url("https://api.openai.com/v1/"),
+            "https://api.openai.com/v1/chat/completions"
+        );
+        assert_eq!(
+            chat_completions_url("https://dashscope.aliyuncs.com/compatible-mode/v1"),
+            "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+        );
+        assert_eq!(
+            chat_completions_url("https://open.bigmodel.cn/api/paas/v4"),
+            "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+        );
+        assert_eq!(
+            chat_completions_url("https://example.com/custom/v1/chat/completions"),
+            "https://example.com/custom/v1/chat/completions"
+        );
+        assert_eq!(
+            models_url("https://api.openai.com/v1"),
+            "https://api.openai.com/v1/models"
+        );
+        assert_eq!(
+            models_url("https://api.deepseek.com"),
+            "https://api.deepseek.com/v1/models"
+        );
+    }
+
+    #[test]
+    fn cloud_config_builds_client_only_when_configured() {
+        let mut cfg = LlmConfig::default();
+        assert!(!cfg.is_cloud());
+        assert!(LlmClient::from_cloud_config(&cfg).unwrap().is_none());
+
+        cfg.provider = "cloud".to_string();
+        assert!(cfg.is_cloud());
+        assert!(LlmClient::from_cloud_config(&cfg).unwrap().is_none());
+
+        cfg.remote_base_url = "https://api.openai.com/v1/".to_string();
+        cfg.remote_api_key = "sk-test".to_string();
+        let c = LlmClient::from_cloud_config(&cfg).unwrap().unwrap();
+        assert_eq!(c.base_url(), "https://api.openai.com/v1");
     }
 }

@@ -50,7 +50,7 @@ function renderInline(text: string): string {
   // Links [label](url)
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, href) => {
     const safeHref = href.replace(/"/g, '&quot;');
-    const isCtx = href.startsWith('ctx://');
+    const isCtx = href.startsWith('ctxa://');
     return `<a href="${safeHref}"${isCtx ? ` data-ctx="${safeHref}"` : ''}>${label}</a>`;
   });
   // Bold **text**

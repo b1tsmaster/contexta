@@ -81,14 +81,14 @@ export function ScopeDetailPage() {
       } else if (kind === 'foundation') {
         const raw = await api.listDocs('foundation');
         const active = filterActiveDocs(raw).filter(
-          (d) => d.uri !== 'ctx://foundation/README.md',
+          (d) => d.uri !== 'ctxa://foundation/README.md',
         );
         const filtered =
           foundationGroup === 'skills'
-            ? active.filter((d) => d.uri.startsWith('ctx://foundation/skills/'))
+            ? active.filter((d) => d.uri.startsWith('ctxa://foundation/skills/'))
             : foundationGroup === 'preferences'
-              ? active.filter((d) => d.uri.startsWith('ctx://foundation/preferences/'))
-              : active.filter((d) => !d.uri.startsWith('ctx://foundation/skills/'));
+              ? active.filter((d) => d.uri.startsWith('ctxa://foundation/preferences/'))
+              : active.filter((d) => !d.uri.startsWith('ctxa://foundation/skills/'));
         setDocs(sortDocsDeterministically(filtered));
       } else {
         setDocs([]);

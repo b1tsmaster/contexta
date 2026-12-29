@@ -35,7 +35,7 @@ export function FoundationPage() {
           <p className="text-xs text-slate-400">所有项目共享的技能与通用知识</p>
         </div>
         <button
-          onClick={() => setOpenUri('ctx://foundation/preferences/coding-style.md')}
+          onClick={() => setOpenUri('ctxa://foundation/preferences/coding-style.md')}
           className="rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
         >
           编辑编码风格

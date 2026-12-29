@@ -35,7 +35,7 @@ pub fn build_context_with_index(
 
     let mut sec1 = String::from("## 1. 用户偏好（基石层，必须遵守）\n");
     let mut prefs = store.list(Scope::Foundation, false).unwrap_or_default();
-    prefs.retain(|m| m.uri.starts_with("ctx://foundation/preferences/"));
+    prefs.retain(|m| m.uri.starts_with("ctxa://foundation/preferences/"));
     prefs.sort_by(|a, b| a.uri.cmp(&b.uri));
     if prefs.is_empty() {
         sec1.push_str("（暂无）\n");
@@ -55,10 +55,10 @@ pub fn build_context_with_index(
 
     if let Some(ref ctx) = cwd_ctx {
         sec2.push_str(&format!(
-            "## 2. 当前仓库：{}（ctx://repo/{}/repo.md）\n",
+            "## 2. 当前仓库：{}（ctxa://repo/{}/repo.md）\n",
             ctx.repo.name, ctx.repo.id
         ));
-        if let Ok(u) = Uri::parse(&format!("ctx://repo/{}/repo.md", ctx.repo.id)) {
+        if let Ok(u) = Uri::parse(&format!("ctxa://repo/{}/repo.md", ctx.repo.id)) {
             if let Ok(doc) = store.read(&u) {
                 sec2.push_str(&format!("{}\n", doc.body.trim()));
             }
@@ -67,10 +67,10 @@ pub fn build_context_with_index(
         if !ctx.projects.is_empty() {
             for p in &ctx.projects {
                 sec3.push_str(&format!(
-                    "## 3. 所属项目：{}（ctx://project/{}/project.md）\n",
+                    "## 3. 所属项目：{}（ctxa://project/{}/project.md）\n",
                     p.name, p.slug
                 ));
-                if let Ok(u) = Uri::parse(&format!("ctx://project/{}/project.md", p.slug)) {
+                if let Ok(u) = Uri::parse(&format!("ctxa://project/{}/project.md", p.slug)) {
                     if let Ok(doc) = store.read(&u) {
                         sec3.push_str(&format!("{}\n\n", doc.body.trim()));
                     }
@@ -95,7 +95,7 @@ pub fn build_context_with_index(
     }
 
     for m in store.list(Scope::Foundation, false).unwrap_or_default() {
-        if m.uri.starts_with("ctx://foundation/knowledge/") {
+        if m.uri.starts_with("ctxa://foundation/knowledge/") {
             sec4_rows.push(format_index_row(&m));
         }
     }

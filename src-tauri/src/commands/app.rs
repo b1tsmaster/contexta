@@ -30,8 +30,10 @@ pub fn get_config(state: State<'_, AppState>) -> Result<Config, CmdError> {
 }
 
 #[tauri::command]
-pub fn save_config(state: State<'_, AppState>, cfg: Config) -> Result<(), CmdError> {
-    cfg.save(&state.home).map_err(CmdError::from)
+pub async fn save_config(state: State<'_, AppState>, cfg: Config) -> Result<(), CmdError> {
+    cfg.save(&state.home).map_err(CmdError::from)?;
+    state.llm.sync_with_config(&cfg).await;
+    Ok(())
 }
 
 #[tauri::command]

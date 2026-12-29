@@ -42,9 +42,9 @@ export interface ProjectBlocksResult {
   isEmptyProject: boolean;
 }
 
-/** Extract the relative path inside a ctx:// URI for display and sorting. */
+/** Extract the relative path inside a ctxa:// URI for display and sorting. */
 export function getRelativeDocPath(uri: string): string {
-  const m = uri.match(/^ctx:\/\/([^/]+)\/(.*)$/);
+  const m = uri.match(/^ctxa:\/\/([^/]+)\/(.*)$/);
   if (!m) return uri;
   const scope = m[1];
   const rest = m[2];
@@ -101,14 +101,14 @@ export async function loadFoundationBlocks(lang?: string): Promise<KnowledgeBloc
   const tr = t(lang);
   const rawDocs = await api.listDocs('foundation');
   const active = filterActiveDocs(rawDocs).filter(
-    (d) => d.uri !== 'ctx://foundation/README.md',
+    (d) => d.uri !== 'ctxa://foundation/README.md',
   );
 
   const skillsDocs: DocMeta[] = [];
   const knowledgeDocs: DocMeta[] = [];
 
   for (const doc of active) {
-    if (doc.uri.startsWith('ctx://foundation/skills/')) {
+    if (doc.uri.startsWith('ctxa://foundation/skills/')) {
       skillsDocs.push(doc);
     } else {
       knowledgeDocs.push(doc);

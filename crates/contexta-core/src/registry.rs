@@ -528,10 +528,10 @@ pub fn sync_project_repos_section(home: &Home, reg: &Registry, slug: &str) -> Re
         if let Some(repo) = reg.repo(rid) {
             let summary = read_repo_summary(home, repo).unwrap_or_default();
             if summary.is_empty() {
-                bullets.push(format!("- [{}](ctx://repo/{}/repo.md)", repo.name, repo.id));
+                bullets.push(format!("- [{}](ctxa://repo/{}/repo.md)", repo.name, repo.id));
             } else {
                 bullets.push(format!(
-                    "- [{}](ctx://repo/{}/repo.md) — {}",
+                    "- [{}](ctxa://repo/{}/repo.md) — {}",
                     repo.name, repo.id, summary
                 ));
             }

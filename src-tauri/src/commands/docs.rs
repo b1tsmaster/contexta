@@ -363,7 +363,7 @@ fn import_single_file(
         .map_err(|e| format!("计算路径失败: {e}"))?
         .to_string_lossy()
         .replace('\\', "/");
-    doc.meta.uri = format!("ctx://foundation/{rel}");
+    doc.meta.uri = format!("ctxa://foundation/{rel}");
     doc.meta.path = dest.to_string_lossy().to_string();
     Ok(doc.meta)
 }

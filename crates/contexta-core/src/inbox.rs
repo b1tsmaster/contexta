@@ -223,7 +223,7 @@ pub fn propose_foundation(
         .unwrap_or(default_target);
 
     // Validate suggested target URI
-    let _ = Uri::parse(&format!("ctx://foundation/{target}"))?;
+    let _ = Uri::parse(&format!("ctxa://foundation/{target}"))?;
 
     doc.meta.generality = "candidate".to_string();
     doc.meta.updated = Some(now_rfc3339());
@@ -333,7 +333,7 @@ pub fn resolve(
             };
 
             let target_rel = pick_non_colliding_foundation_rel(home, &reg, &base_rel)?;
-            let new_uri = Uri::parse(&format!("ctx://foundation/{target_rel}"))?;
+            let new_uri = Uri::parse(&format!("ctxa://foundation/{target_rel}"))?;
             let new_uri_str = new_uri.to_string();
 
             doc.meta.generality = "foundation".to_string();
@@ -379,7 +379,10 @@ pub fn resolve(
                         if let Ok(u) = Uri::parse(u_str) {
                             if let Ok(mut doc) = store.read(&u) {
                                 if doc.meta.status == "draft"
-                                    && doc.meta.author.as_deref() == Some("minicpm")
+                                    && matches!(
+                                        doc.meta.author.as_deref(),
+                                        Some("minicpm") | Some("cloud")
+                                    )
                                 {
                                     doc.meta.status = "active".to_string();
                                     doc.meta.updated = Some(now_rfc3339());
@@ -450,14 +453,14 @@ fn archive_todo(home: &Home, old_path: &PathBuf, todo: &Todo) -> Result<()> {
 }
 
 fn pick_non_colliding_foundation_rel(home: &Home, reg: &Registry, rel: &str) -> Result<String> {
-    let base_uri = Uri::parse(&format!("ctx://foundation/{rel}"))?;
+    let base_uri = Uri::parse(&format!("ctxa://foundation/{rel}"))?;
     if !base_uri.to_path(home, reg)?.exists() {
         return Ok(rel.to_string());
     }
     let stem = rel.strip_suffix(".md").unwrap_or(rel);
     for n in 2..1000 {
         let candidate = format!("{stem}-{n}.md");
-        let u = Uri::parse(&format!("ctx://foundation/{candidate}"))?;
+        let u = Uri::parse(&format!("ctxa://foundation/{candidate}"))?;
         if !u.to_path(home, reg)?.exists() {
             return Ok(candidate);
         }
@@ -484,7 +487,7 @@ mod tests {
         let reg = Registry::load(&home).unwrap();
         let store = Store::new(&home, &reg);
 
-        let src_uri = Uri::parse("ctx://repo/repo-a/knowledge/rust-err.md").unwrap();
+        let src_uri = Uri::parse("ctxa://repo/repo-a/knowledge/rust-err.md").unwrap();
         store
             .write(
                 &src_uri,
@@ -498,7 +501,7 @@ mod tests {
             .unwrap();
 
         // Another doc referencing src_uri in both related and body
-        let ref_uri = Uri::parse("ctx://repo/repo-a/knowledge/other.md").unwrap();
+        let ref_uri = Uri::parse("ctxa://repo/repo-a/knowledge/other.md").unwrap();
         let mut ref_doc = store
             .write(
                 &ref_uri,
@@ -531,18 +534,18 @@ mod tests {
         assert!(!src_uri.to_path(&home, &reg).unwrap().exists());
 
         // New file MUST exist in foundation
-        let new_uri = Uri::parse("ctx://foundation/knowledge/rust/error-handling.md").unwrap();
+        let new_uri = Uri::parse("ctxa://foundation/knowledge/rust/error-handling.md").unwrap();
         let moved = store.read(&new_uri).unwrap();
         assert_eq!(moved.meta.generality, "foundation");
         assert_eq!(moved.meta.status, "active");
 
         // Reference MUST be rewritten
         let updated_ref = store.read(&ref_uri).unwrap();
-        assert!(updated_ref.body.contains("ctx://foundation/knowledge/rust/error-handling.md"));
+        assert!(updated_ref.body.contains("ctxa://foundation/knowledge/rust/error-handling.md"));
         assert!(!updated_ref.body.contains(&src_uri.to_string()));
         assert_eq!(
             updated_ref.meta.related,
-            vec!["ctx://foundation/knowledge/rust/error-handling.md".to_string()]
+            vec!["ctxa://foundation/knowledge/rust/error-handling.md".to_string()]
         );
     }
 
@@ -557,7 +560,7 @@ mod tests {
         let reg = Registry::load(&home).unwrap();
         let store = Store::new(&home, &reg);
 
-        let u = Uri::parse("ctx://repo/repo-b/knowledge/tip.md").unwrap();
+        let u = Uri::parse("ctxa://repo/repo-b/knowledge/tip.md").unwrap();
         store
             .write(
                 &u,

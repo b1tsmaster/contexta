@@ -17,7 +17,7 @@ export function Markdown({ content, onOpenCtx }: MarkdownProps) {
         components={{
           a: ({ href, children, ...props }) => {
             if (!href) return <a {...props}>{children}</a>;
-            if (href.startsWith('ctx://')) {
+            if (href.startsWith('ctxa://')) {
               return (
                 <a
                   href={href}

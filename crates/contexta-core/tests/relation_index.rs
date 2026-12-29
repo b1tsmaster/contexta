@@ -242,7 +242,7 @@ fn t5_fts5_search_ranking_or_fallback_prefix_deprecated_and_special_chars() {
 
     store
         .write(
-            &Uri::parse("ctx://repo/demo/knowledge/body.md").unwrap(),
+            &Uri::parse("ctxa://repo/demo/knowledge/body.md").unwrap(),
             WriteInput {
                 title: "普通文档".into(),
                 content: "正文中包含关系索引与查询引擎。".into(),
@@ -253,7 +253,7 @@ fn t5_fts5_search_ranking_or_fallback_prefix_deprecated_and_special_chars() {
         .unwrap();
     store
         .write(
-            &Uri::parse("ctx://repo/demo/knowledge/title.md").unwrap(),
+            &Uri::parse("ctxa://repo/demo/knowledge/title.md").unwrap(),
             WriteInput {
                 title: "关系索引架构设计".into(),
                 content: "简要说明。".into(),
@@ -264,7 +264,7 @@ fn t5_fts5_search_ranking_or_fallback_prefix_deprecated_and_special_chars() {
         .unwrap();
     store
         .write(
-            &Uri::parse("ctx://repo/demo/knowledge/old.md").unwrap(),
+            &Uri::parse("ctxa://repo/demo/knowledge/old.md").unwrap(),
             WriteInput {
                 title: "关系索引旧版".into(),
                 content: "关系索引历史说明。".into(),
@@ -281,13 +281,13 @@ fn t5_fts5_search_ranking_or_fallback_prefix_deprecated_and_special_chars() {
     // Title ranks above body; deprecated is filtered (OR fallback may include seeded docs matching a sub-token)
     let hits = idx.search_docs("关系索引", &SearchScope::all(), 10).unwrap();
     assert!(hits.len() >= 2);
-    assert_eq!(hits[0].uri, "ctx://repo/demo/knowledge/title.md");
+    assert_eq!(hits[0].uri, "ctxa://repo/demo/knowledge/title.md");
     assert!(hits
         .iter()
-        .any(|h| h.uri == "ctx://repo/demo/knowledge/body.md"));
+        .any(|h| h.uri == "ctxa://repo/demo/knowledge/body.md"));
     assert!(!hits
         .iter()
-        .any(|h| h.uri == "ctx://repo/demo/knowledge/old.md"));
+        .any(|h| h.uri == "ctxa://repo/demo/knowledge/old.md"));
 
     // AND no match -> OR fallback
     let or_hits = idx
@@ -296,7 +296,7 @@ fn t5_fts5_search_ranking_or_fallback_prefix_deprecated_and_special_chars() {
     assert!(!or_hits.is_empty());
 
     // Prefix matching for ASCII
-    let prefix_doc = Uri::parse("ctx://repo/demo/knowledge/prefix.md").unwrap();
+    let prefix_doc = Uri::parse("ctxa://repo/demo/knowledge/prefix.md").unwrap();
     store
         .write(
             &prefix_doc,
@@ -330,7 +330,7 @@ kind: structure
 terms:
   - 知识墙
 related:
-  - ctx://repo/app/knowledge/b.md
+  - ctxa://repo/app/knowledge/b.md
 code_refs:
   - src/main.rs
   - src/index/
@@ -338,7 +338,7 @@ code_refs:
   - other-repo:lib/foo.ts
 ---
 
-参考 `ctx://repo/app/knowledge/b.md` 与 `src/utils.rs:12` 和 `IndexHandle` 及 `on_doc_changed`。
+参考 `ctxa://repo/app/knowledge/b.md` 与 `src/utils.rs:12` 和 `IndexHandle` 及 `on_doc_changed`。
 
 ```text
 ├── src/
@@ -366,14 +366,14 @@ code_refs:
     assert!(ext.terms.iter().any(|t| t.label == "知识墙"));
 
     // Forward link A -> B (B created later)
-    let a_uri = Uri::parse("ctx://repo/app/knowledge/a.md").unwrap();
-    let b_uri = Uri::parse("ctx://repo/app/knowledge/b.md").unwrap();
+    let a_uri = Uri::parse("ctxa://repo/app/knowledge/a.md").unwrap();
+    let b_uri = Uri::parse("ctxa://repo/app/knowledge/b.md").unwrap();
     store
         .write(
             &a_uri,
             WriteInput {
                 title: "Doc A".into(),
-                content: "链接到 ctx://repo/app/knowledge/b.md".into(),
+                content: "链接到 ctxa://repo/app/knowledge/b.md".into(),
                 author: "test".into(),
                 ..Default::default()
             },
@@ -412,7 +412,7 @@ code_refs:
             ..Default::default()
         })
         .unwrap();
-    assert!(after.iter().any(|n| n.uri.as_deref() == Some("ctx://repo/app/knowledge/b.md")));
+    assert!(after.iter().any(|n| n.uri.as_deref() == Some("ctxa://repo/app/knowledge/b.md")));
 
     // Foundation accept moves B -> foundation and rewrites A's edge
     let todo = propose_foundation(
@@ -441,10 +441,10 @@ code_refs:
         .unwrap();
     assert!(after_move
         .iter()
-        .any(|n| n.uri.as_deref() == Some("ctx://foundation/knowledge/moved-b.md")));
+        .any(|n| n.uri.as_deref() == Some("ctxa://foundation/knowledge/moved-b.md")));
     assert!(!after_move
         .iter()
-        .any(|n| n.uri.as_deref() == Some("ctx://repo/app/knowledge/b.md")));
+        .any(|n| n.uri.as_deref() == Some("ctxa://repo/app/knowledge/b.md")));
 }
 
 #[test]
@@ -535,7 +535,7 @@ fn t9_and_t10_relation_resolution_move_and_graph_cycles() {
 
     let reg = Registry::load(&home).unwrap();
     let store = Store::new(&home, &reg);
-    let doc_uri = Uri::parse("ctx://repo/myrepo/knowledge/worker.md").unwrap();
+    let doc_uri = Uri::parse("ctxa://repo/myrepo/knowledge/worker.md").unwrap();
     store
         .write(
             &doc_uri,
@@ -592,7 +592,7 @@ fn t9_and_t10_relation_resolution_move_and_graph_cycles() {
             20,
         )
         .unwrap();
-    assert!(docs.iter().any(|d| d.uri.as_deref() == Some("ctx://repo/myrepo/knowledge/worker.md")));
+    assert!(docs.iter().any(|d| d.uri.as_deref() == Some("ctxa://repo/myrepo/knowledge/worker.md")));
 
     // Callers of special_worker include caller_fn and remote_caller
     let callers = idx
@@ -640,7 +640,7 @@ fn t9_and_t10_relation_resolution_move_and_graph_cycles() {
         .unwrap();
     assert!(docs_b
         .iter()
-        .any(|d| d.uri.as_deref() == Some("ctx://repo/myrepo/knowledge/worker.md")));
+        .any(|d| d.uri.as_deref() == Some("ctxa://repo/myrepo/knowledge/worker.md")));
 }
 
 #[test]
@@ -650,7 +650,7 @@ fn t11_fallback_when_index_unavailable() {
     let store = Store::new(&home, &reg);
     store
         .write(
-            &Uri::parse("ctx://repo/fb/knowledge/note.md").unwrap(),
+            &Uri::parse("ctxa://repo/fb/knowledge/note.md").unwrap(),
             WriteInput {
                 title: "降级测试".into(),
                 content: "确认索引不可用时仍可检索。".into(),
@@ -672,7 +672,7 @@ fn t11_fallback_when_index_unavailable() {
     assert!(!legacy.is_empty());
     assert!(text.contains(&legacy[0].uri));
 
-    let (err_txt, is_err2) = call_tool(&ctx, "get_related", &json!({ "target": "ctx://repo/fb/knowledge/note.md" }));
+    let (err_txt, is_err2) = call_tool(&ctx, "get_related", &json!({ "target": "ctxa://repo/fb/knowledge/note.md" }));
     assert!(is_err2);
     assert!(err_txt.contains("索引不可用"));
 }

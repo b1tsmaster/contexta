@@ -44,7 +44,7 @@ pub fn tool_definitions() -> Vec<Value> {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "uri": { "type": "string", "description": "文档 URI，例如 ctx://repo/contexta/repo.md" }
+                    "uri": { "type": "string", "description": "文档 URI，例如 ctxa://repo/contexta/repo.md" }
                 },
                 "required": ["uri"]
             }
@@ -69,7 +69,7 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "write_doc",
-            "description": "创建或更新一份知识文档。禁止直接写入 ctx://foundation/knowledge/（请改用 propose_foundation）。",
+            "description": "创建或更新一份知识文档。禁止直接写入 ctxa://foundation/knowledge/（请改用 propose_foundation）。",
             "inputSchema": {
                 "type": "object",
                 "properties": {

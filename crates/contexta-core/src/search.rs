@@ -272,7 +272,7 @@ mod tests {
 
         store
             .write(
-                &Uri::parse("ctx://repo/demo/knowledge/a.md").unwrap(),
+                &Uri::parse("ctxa://repo/demo/knowledge/a.md").unwrap(),
                 WriteInput {
                     title: "其他文档".into(),
                     content: "这里提到一次进程管理机制。".into(),
@@ -283,7 +283,7 @@ mod tests {
             .unwrap();
         store
             .write(
-                &Uri::parse("ctx://repo/demo/knowledge/b.md").unwrap(),
+                &Uri::parse("ctxa://repo/demo/knowledge/b.md").unwrap(),
                 WriteInput {
                     title: "进程管理设计".into(),
                     content: "说明细节。".into(),
@@ -295,6 +295,6 @@ mod tests {
 
         let hits = search_docs(&home, &reg, "进程管理", &["all".into()], None, 10).unwrap();
         assert_eq!(hits.len(), 2);
-        assert_eq!(hits[0].uri, "ctx://repo/demo/knowledge/b.md");
+        assert_eq!(hits[0].uri, "ctxa://repo/demo/knowledge/b.md");
     }
 }
