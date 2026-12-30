@@ -30,3 +30,9 @@ src-tauri/binaries/contexta-mcp-*.exe
 *.njsproj
 *.sln
 *.sw?
+
+
+codegraph*
+codegraph*/
+codex*
+goose*

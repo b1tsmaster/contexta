@@ -1,3 +1,5 @@
+pub mod explore;
+#[allow(dead_code)]
 pub mod repo_init;
 
 use std::fs;
@@ -48,7 +50,13 @@ pub struct JobQueue {
 }
 
 impl JobQueue {
-    pub fn spawn(home: Home, llm: LlmRuntime, app: AppHandle) -> Self {
+    pub fn spawn(
+        home: Home,
+        llm: LlmRuntime,
+        index: crate::index_worker::IndexService,
+        sessions: explore::ExploreSessionStore,
+        app: AppHandle,
+    ) -> Self {
         let (tx, mut rx) = mpsc::unbounded_channel::<Job>();
         let queue_tx = tx.clone();
         let home_worker = home.clone();
@@ -68,17 +76,43 @@ impl JobQueue {
                                 },
                             );
                         };
-                        emit("running", "正在扫描仓库...");
+                        let emit_ev = |ev: &contexta_core::explore::ExploreEvent| {
+                            let _ = app.emit("explore://event", ev);
+                        };
+                        emit("profiling", "正在扫描文件夹...");
                         let client = llm.client().await;
-                        match repo_init::run_repo_init(&home_worker, &repo_id, client.as_ref(), &emit).await
+                        match explore::run_explore_job(
+                            &home_worker,
+                            &repo_id,
+                            client.as_ref(),
+                            index.handle(),
+                            Some(&sessions),
+                            &emit,
+                            &emit_ev,
+                        )
+                        .await
                         {
-                            Ok(()) => {
-                                emit("done", "初始化完成");
-                                let _ = app.emit("kb://changed", json!({ "uris": [] }));
+                            Ok(written_uris) => {
+                                if !written_uris.is_empty() {
+                                    index.notify_docs_changed(written_uris.clone());
+                                }
+                                emit("done", "探索完成");
+                                let _ = app.emit("registry://changed", json!({}));
+                                let _ = app.emit("kb://changed", json!({ "uris": written_uris }));
                                 let _ = app.emit("inbox://changed", json!({}));
                             }
                             Err(e) => {
-                                tracing::error!("RepoInit failed for {repo_id}: {e}");
+                                tracing::error!("Explore job failed for {repo_id}: {e}");
+                                let err_ev = contexta_core::explore::ExploreEvent::new(
+                                    &repo_id,
+                                    "error",
+                                    "error",
+                                    "探索任务出错",
+                                    &e,
+                                );
+                                sessions.push_event(&err_ev);
+                                sessions.finish_err(&repo_id, e.clone());
+                                let _ = app.emit("explore://event", &err_ev);
                                 job.attempts += 1;
                                 if job.attempts <= 2 {
                                     let _ = queue_tx.send(job);
@@ -92,7 +126,7 @@ impl JobQueue {
                                             id: Some(repo_id.clone()),
                                             slug: None,
                                         },
-                                        &format!("仓库「{repo_id}」初始化失败"),
+                                        &format!("文件夹「{repo_id}」探索初始化失败"),
                                         &format!("重试 2 次后仍失败：\n\n```\n{e}\n```"),
                                         json!({
                                             "job_kind": "repo_init",

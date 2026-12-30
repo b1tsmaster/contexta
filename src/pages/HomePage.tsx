@@ -11,6 +11,7 @@ import {
 } from '../lib/homeBlocks';
 import { computeTreemap } from '../lib/treemap';
 import { useProjectsStore } from '../store/projects';
+import { useExploreStore } from '../store/explore';
 import { useTodosStore } from '../store/todos';
 import { FOUNDATION_KEY, useUiStore } from '../store/ui';
 import { ProjectSwitcher } from '../components/ProjectSwitcher';
@@ -22,6 +23,7 @@ import { FoundationSplitView } from '../components/home/FoundationSplitView';
 export function HomePage() {
   const navigate = useNavigate();
   const { projects, loaded, initializingRepos, refresh: refreshProjects } = useProjectsStore();
+  const ensureExplorePlaceholder = useExploreStore((s) => s.ensurePlaceholder);
   const { todos, fetch: fetchTodos } = useTodosStore();
   const { activeProject, setActiveProject, config } = useUiStore();
   const tr = t(config?.ui.language);
@@ -158,9 +160,13 @@ export function HomePage() {
         title: tr.selectRepoDialogTitle,
       });
       if (typeof selected === 'string' && selected.trim()) {
-        await api.addRepo(selected, currentProject.slug);
+        const added = await api.addRepo(selected, currentProject.slug);
         await refreshProjects();
         await loadBlocks();
+        if (added.needsInit) {
+          ensureExplorePlaceholder(added.id, added.name);
+          navigate(`/exploring?repoId=${encodeURIComponent(added.id)}`);
+        }
       }
     } catch (err) {
       console.error('Failed to add repository:', err);

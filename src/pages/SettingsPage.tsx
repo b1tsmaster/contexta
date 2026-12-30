@@ -50,6 +50,11 @@ export function SettingsPage() {
   const [remoteBaseUrlInput, setRemoteBaseUrlInput] = useState('');
   const [remoteApiKeyInput, setRemoteApiKeyInput] = useState('');
   const [remoteModelInput, setRemoteModelInput] = useState('');
+  const [visionBaseUrlInput, setVisionBaseUrlInput] = useState('');
+  const [visionApiKeyInput, setVisionApiKeyInput] = useState('');
+  const [visionModelInput, setVisionModelInput] = useState('');
+  const [mmprojPathInput, setMmprojPathInput] = useState('');
+  const [blenderPathInput, setBlenderPathInput] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [mcpBusy, setMcpBusy] = useState(false);
   const [dlBusy, setDlBusy] = useState(false);
@@ -94,6 +99,11 @@ export function SettingsPage() {
       setRemoteBaseUrlInput(normalized.llm.remote_base_url ?? '');
       setRemoteApiKeyInput(normalized.llm.remote_api_key ?? '');
       setRemoteModelInput(normalized.llm.remote_model ?? '');
+      setVisionBaseUrlInput(normalized.llm.vision_base_url ?? '');
+      setVisionApiKeyInput(normalized.llm.vision_api_key ?? '');
+      setVisionModelInput(normalized.llm.vision_model ?? '');
+      setMmprojPathInput(normalized.llm.mmproj_path ?? '');
+      setBlenderPathInput(normalized.llm.blender_path ?? '');
       applyUiPreferences(normalized.ui);
     });
     void api.getMcpSnippets().then(setSnippets);
@@ -226,6 +236,47 @@ export function SettingsPage() {
       await commitConfig(next);
     }
     return next;
+  };
+
+  const commitExploreFields = async (overrides?: Partial<Config['llm']>) => {
+    if (!cfg) return;
+    const next: Config = {
+      ...cfg,
+      llm: {
+        ...cfg.llm,
+        vision_base_url: visionBaseUrlInput.trim(),
+        vision_api_key: visionApiKeyInput.trim(),
+        vision_model: visionModelInput.trim(),
+        mmproj_path: mmprojPathInput.trim(),
+        blender_path: blenderPathInput.trim(),
+        ...overrides,
+      },
+    };
+    await commitConfig(next);
+  };
+
+  const handlePickBlenderExe = async () => {
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      title: 'blender.exe',
+      filters: [{ name: 'Blender', extensions: ['exe'] }],
+    });
+    if (typeof picked !== 'string') return;
+    setBlenderPathInput(picked);
+    await commitExploreFields({ blender_path: picked });
+  };
+
+  const handlePickMmproj = async () => {
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      title: 'mmproj GGUF',
+      filters: [{ name: 'GGUF', extensions: ['gguf'] }],
+    });
+    if (typeof picked !== 'string') return;
+    setMmprojPathInput(picked);
+    await commitExploreFields({ mmproj_path: picked });
   };
 
   const handleSwitchLlmProvider = async (provider: 'local' | 'cloud') => {
@@ -933,6 +984,90 @@ export function SettingsPage() {
                 )}
                   </>
                 )}
+
+                {/* Vision & 3D rendering settings for Explore Agent */}
+                <div className="space-y-2.5 px-5 py-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium">{tr.exploreSettingsTitle}</span>
+                    <select
+                      value={cfg.llm.vision_mode ?? 'auto'}
+                      onChange={(e) => void commitExploreFields({ vision_mode: e.target.value })}
+                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      <option value="auto">{tr.visionModeAuto}</option>
+                      <option value="dedicated">{tr.visionModeDedicated}</option>
+                      <option value="disabled">{tr.visionModeDisabled}</option>
+                    </select>
+                  </div>
+
+                  {(cfg.llm.vision_mode ?? 'auto') !== 'disabled' && (
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <input
+                        type="text"
+                        value={visionBaseUrlInput}
+                        onChange={(e) => setVisionBaseUrlInput(e.target.value)}
+                        onBlur={() => void commitExploreFields()}
+                        placeholder={tr.visionBaseUrl}
+                        className="rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                      <input
+                        type="password"
+                        value={visionApiKeyInput}
+                        onChange={(e) => setVisionApiKeyInput(e.target.value)}
+                        onBlur={() => void commitExploreFields()}
+                        placeholder={tr.visionApiKey}
+                        className="rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                      <input
+                        type="text"
+                        value={visionModelInput}
+                        onChange={(e) => setVisionModelInput(e.target.value)}
+                        onBlur={() => void commitExploreFields()}
+                        placeholder={tr.visionModel}
+                        className="rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
+                  )}
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={mmprojPathInput}
+                        onChange={(e) => setMmprojPathInput(e.target.value)}
+                        onBlur={() => void commitExploreFields()}
+                        placeholder={tr.mmprojPathPlaceholder}
+                        title={tr.mmprojPathLabel}
+                        className="min-w-0 flex-1 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handlePickMmproj()}
+                        className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1.5 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        {tr.browseFile}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={blenderPathInput}
+                        onChange={(e) => setBlenderPathInput(e.target.value)}
+                        onBlur={() => void commitExploreFields()}
+                        placeholder={tr.blenderPathPlaceholder}
+                        title={tr.blenderPathLabel}
+                        className="min-w-0 flex-1 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handlePickBlenderExe()}
+                        className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1.5 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        {tr.browseFile}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 

@@ -108,8 +108,23 @@ export function TreemapBlockCard({ rect, lang }: TreemapBlockCardProps) {
         </div>
 
         {block.initProgressText ? (
-          <span className="shrink-0 animate-pulse rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-            {tr.initializingRepo}
+          <span
+            role="link"
+            tabIndex={0}
+            title={`${block.initProgressText} · ${tr.exploringViewLive}`}
+            onClick={(e) => {
+              if (!block.repo) return;
+              e.stopPropagation();
+              navigate(`/exploring?repoId=${encodeURIComponent(block.repo.id)}`);
+            }}
+            onKeyDown={(e) => {
+              if (!block.repo || (e.key !== 'Enter' && e.key !== ' ')) return;
+              e.stopPropagation();
+              navigate(`/exploring?repoId=${encodeURIComponent(block.repo.id)}`);
+            }}
+            className="max-w-[180px] shrink-0 animate-pulse truncate rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
+          >
+            {block.initProgressText || tr.initializingRepo}
           </span>
         ) : isAllDraft ? (
           <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300">

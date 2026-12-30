@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { subscribeEvents } from './lib/events';
 import { useProjectsStore } from './store/projects';
+import { useExploreStore } from './store/explore';
 import { useLlmStore } from './store/llm';
 import { useUiStore } from './store/ui';
 import { UpdateModal } from './components/UpdateModal';
@@ -10,11 +11,14 @@ import { HomePage } from './pages/HomePage';
 import { DocPage } from './pages/DocPage';
 import { ScopeDetailPage } from './pages/ScopeDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ExploringPage } from './pages/ExploringPage';
 import './App.css';
 
 function AppShell() {
   const refreshProjects = useProjectsStore((s) => s.refresh);
   const setRepoProgress = useProjectsStore((s) => s.setRepoProgress);
+  const loadExploreSessions = useExploreStore((s) => s.loadSessions);
+  const pushExploreEvent = useExploreStore((s) => s.pushEvent);
   const setLlmStatus = useLlmStore((s) => s.setStatus);
   const setDownload = useLlmStore((s) => s.setDownload);
   const refreshLlm = useLlmStore((s) => s.refresh);
@@ -23,6 +27,7 @@ function AppShell() {
 
   useEffect(() => {
     void refreshProjects();
+    void loadExploreSessions();
     void refreshLlm();
     void refreshAssets();
     void loadConfig();
@@ -50,6 +55,9 @@ function AppShell() {
           : p.kind;
         setRepoProgress(rid, p.stage, p.message);
       },
+      onExploreEvent: (ev) => {
+        pushExploreEvent(ev);
+      },
     }).then((fn) => {
       unlisten = fn;
     });
@@ -57,6 +65,8 @@ function AppShell() {
     return () => unlisten?.();
   }, [
     refreshProjects,
+    loadExploreSessions,
+    pushExploreEvent,
     refreshLlm,
     refreshAssets,
     loadConfig,
@@ -71,6 +81,7 @@ function AppShell() {
         <Route path="/" element={<HomePage />} />
         <Route path="/doc" element={<DocPage />} />
         <Route path="/scope" element={<ScopeDetailPage />} />
+        <Route path="/exploring" element={<ExploringPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

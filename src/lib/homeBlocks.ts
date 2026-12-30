@@ -55,15 +55,33 @@ export function getRelativeDocPath(uri: string): string {
   return slashIdx >= 0 ? rest.slice(slashIdx + 1) : rest;
 }
 
-/** Check whether a document is a core overview document (repo.md / project.md). */
+/** Check whether a document is a core overview document (repo.md / overview.md / project.md). */
 export function isCoreOverviewDoc(uri: string): boolean {
   const rel = getRelativeDocPath(uri);
-  return rel === 'repo.md' || rel === 'project.md';
+  return rel === 'repo.md' || rel === 'overview.md' || rel === 'project.md';
+}
+
+export function formatSourceKindLabel(sourceKind?: string, lang?: string): string | undefined {
+  const tr = t(lang);
+  switch (sourceKind) {
+    case 'code':
+      return tr.sourceKindCode;
+    case 'docs':
+      return tr.sourceKindDocs;
+    case 'creative_3d':
+      return tr.sourceKind3D;
+    case 'media':
+      return tr.sourceKindMedia;
+    case 'mixed':
+      return tr.sourceKindMixed;
+    default:
+      return undefined;
+  }
 }
 
 function getDocPriority(uri: string): number {
   const rel = getRelativeDocPath(uri);
-  if (rel === 'repo.md' || rel === 'project.md') return 0;
+  if (rel === 'repo.md' || rel === 'overview.md' || rel === 'project.md') return 0;
   if (rel === 'tech-stack.md' || rel === 'architecture.md') return 1;
   if (rel === 'features.md' || rel === 'roadmap.md') return 2;
   if (rel === 'structure.md') return 3;
@@ -170,7 +188,8 @@ export async function loadProjectBlocks(
       title: repo.name,
       dotTone: isDraftBlock ? 'amber' : 'emerald',
       badgeText:
-        repo.storage === 'in_repo' ? tr.storageInRepoShort : tr.storageLocalShort,
+        formatSourceKindLabel(repo.sourceKind, lang) ??
+        (repo.storage === 'in_repo' ? tr.storageInRepoShort : tr.storageLocalShort),
       isDraftBlock,
       initProgressText,
       docs,

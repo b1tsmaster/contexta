@@ -238,6 +238,22 @@ impl IndexHandle {
     ) -> Result<Vec<query::RelatedNode>> {
         graph::callers(self, target, depth, limit)
     }
+
+    pub fn repo_code_overview(
+        &self,
+        repo_id: &str,
+        top_n: usize,
+    ) -> Result<graph::RepoCodeOverview> {
+        graph::repo_code_overview(self, repo_id, top_n)
+    }
+
+    pub fn file_symbols(
+        &self,
+        repo_id: &str,
+        rel_path: &str,
+    ) -> Result<Vec<graph::FileSymbolOutline>> {
+        graph::file_symbols(self, repo_id, rel_path)
+    }
 }
 
 pub fn unavailable_status(home: &Home, message: String) -> IndexStatus {

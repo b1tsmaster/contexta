@@ -46,6 +46,12 @@ pub struct RepoEntry {
     pub path: String,
     pub storage: String, // "in_repo" | "local"
     pub added: String,
+    /// Detected folder kind tag (`"code" | "docs" | "creative_3d" | "media" | "mixed" | ""`).
+    #[serde(default)]
+    pub source_kind: String,
+    /// Whether the registered root is a Git repository (`false` for ordinary folders).
+    #[serde(default)]
+    pub is_git: bool,
 }
 
 impl RepoEntry {
@@ -196,6 +202,19 @@ impl Registry {
         input_path: &Path,
         project_slug: Option<&str>,
     ) -> Result<AddRepoOutcome> {
+        Self::add_folder(home, input_path, project_slug, true)
+    }
+
+    /// Register any local folder (Git repo or arbitrary heterogeneous directory).
+    /// When `detect_git_root` is `true`, walks up to find a `.git` root; when `false`
+    /// (or when no `.git` exists in `input_path`), registers `input_path` directly with
+    /// `is_git = false` and defaults `storage = "local"` so the folder is not polluted.
+    pub fn add_folder(
+        home: &Home,
+        input_path: &Path,
+        project_slug: Option<&str>,
+        detect_git_root: bool,
+    ) -> Result<AddRepoOutcome> {
         if !input_path.exists() || !input_path.is_dir() {
             return Err(CoreError::InvalidPath(format!(
                 "路径不存在或不是目录: {}",
@@ -204,7 +223,13 @@ impl Registry {
         }
         home.ensure_layout()?;
         let cfg = Config::load(home)?;
-        let root = find_git_root(input_path);
+        let norm_input = normalize_path(input_path);
+        let root = if detect_git_root {
+            find_git_root(&norm_input)
+        } else {
+            norm_input.clone()
+        };
+        let is_git = root.join(".git").exists();
         let root_str = root.to_string_lossy().to_string();
 
         with_lock(home, || {
@@ -264,6 +289,7 @@ impl Registry {
                     // Repo moved
                     reg.repos[idx].path = root_str.clone();
                     reg.repos[idx].storage = "in_repo".to_string();
+                    reg.repos[idx].is_git = is_git;
                     moved_from = Some(old_path);
                     reg.repos[idx].clone()
                 } else {
@@ -273,6 +299,8 @@ impl Registry {
                         path: root_str.clone(),
                         storage: "in_repo".to_string(),
                         added: now_rfc3339(),
+                        source_kind: String::new(),
+                        is_git,
                     };
                     reg.repos.push(entry.clone());
                     entry
@@ -285,7 +313,8 @@ impl Registry {
                 let repo_id = unique_slug(dir_name, "repo", |cand| {
                     reg.repos.iter().any(|r| r.id == cand)
                 });
-                let storage = if cfg.repo_defaults.new_repo_storage == "in_repo" {
+                // Non-Git folders always default to `local` storage to avoid polluting user directories.
+                let storage = if is_git && cfg.repo_defaults.new_repo_storage == "in_repo" {
                     "in_repo".to_string()
                 } else {
                     "local".to_string()
@@ -296,10 +325,16 @@ impl Registry {
                     path: root_str.clone(),
                     storage,
                     added: now_rfc3339(),
+                    source_kind: String::new(),
+                    is_git,
                 };
                 let kr = entry.knowledge_root(home);
-                seed_repo_templates(&kr, &repo_id, dir_name)?;
-                // Create needs_init marker for desktop app's RepoInit job
+                if is_git {
+                    seed_repo_templates(&kr, &repo_id, dir_name)?;
+                } else {
+                    seed_folder_templates(&kr, &repo_id, dir_name)?;
+                }
+                // Create needs_init marker for desktop app's Explore / RepoInit job
                 let marker = home.repo_needs_init_marker(&repo_id);
                 write_text_atomic(&marker, &now_rfc3339())?;
                 needs_init = true;
@@ -321,6 +356,24 @@ impl Registry {
                 needs_init,
                 moved_from,
             })
+        })
+    }
+
+    /// Update detected `source_kind` and `is_git` metadata for a registered folder/repo.
+    pub fn update_repo_meta(
+        home: &Home,
+        id: &str,
+        source_kind: &str,
+        is_git: bool,
+    ) -> Result<()> {
+        with_lock(home, || {
+            let mut reg = Registry::load(home)?;
+            if let Some(repo) = reg.repos.iter_mut().find(|r| r.id == id) {
+                repo.source_kind = source_kind.to_string();
+                repo.is_git = is_git;
+                reg.save_unlocked(home)?;
+            }
+            Ok(())
         })
     }
 
@@ -552,7 +605,12 @@ pub fn sync_project_repos_section(home: &Home, reg: &Registry, slug: &str) -> Re
 }
 
 fn read_repo_summary(home: &Home, repo: &RepoEntry) -> Option<String> {
-    let p = repo.knowledge_root(home).join("repo.md");
+    let root = repo.knowledge_root(home);
+    let p = if root.join("repo.md").exists() {
+        root.join("repo.md")
+    } else {
+        root.join("overview.md")
+    };
     let raw = fs::read_to_string(p).ok()?;
     let doc = Doc::parse(&raw, &repo.name, "project");
     doc.meta.summary
@@ -662,6 +720,23 @@ fn seed_repo_templates(root: &Path, repo_id: &str, repo_name: &str) -> Result<()
             write_text_atomic(&p, &doc.to_string_formatted())?;
         }
     }
+    Ok(())
+}
+
+/// Minimal initial scaffold for non-Git heterogeneous folders (avoids forcing `tech-stack.md`/`features.md`).
+fn seed_folder_templates(root: &Path, repo_id: &str, name: &str) -> Result<()> {
+    fs::create_dir_all(root)?;
+    let mut overview = Doc::new_template(
+        name,
+        "overview",
+        "project",
+        &format!("{name} 文件夹总览（等待 Explore Agent 探索）"),
+        &format!("# {name}\n\n## 总览\n\n待 Explore Agent 探索生成。\n"),
+    );
+    overview
+        .extra
+        .insert(Value::String("repo_id".into()), Value::String(repo_id.to_string()));
+    write_text_atomic(&root.join("overview.md"), &overview.to_string_formatted())?;
     Ok(())
 }
 

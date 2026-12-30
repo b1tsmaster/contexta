@@ -42,6 +42,14 @@ fn default_remote_ctx_size() -> u32 {
     65536
 }
 
+fn default_vision_mode() -> String {
+    "auto".to_string()
+}
+
+fn default_tool_call_mode() -> String {
+    "auto".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LlmConfig {
@@ -62,6 +70,19 @@ pub struct LlmConfig {
     pub remote_model: String,
     #[serde(default = "default_remote_ctx_size")]
     pub remote_ctx_size: u32,
+    /// `"auto" | "dedicated" | "disabled"`
+    #[serde(default = "default_vision_mode")]
+    pub vision_mode: String,
+    pub vision_base_url: String,
+    pub vision_api_key: String,
+    pub vision_model: String,
+    /// Optional mmproj file path passed to local `llama-server --mmproj`.
+    pub mmproj_path: String,
+    /// Optional `blender.exe` path; blank means auto-detect.
+    pub blender_path: String,
+    /// `"auto" | "native" | "prompt_json"`
+    #[serde(default = "default_tool_call_mode")]
+    pub tool_call_mode: String,
 }
 
 impl Default for LlmConfig {
@@ -83,6 +104,13 @@ impl Default for LlmConfig {
             remote_api_key: String::new(),
             remote_model: String::new(),
             remote_ctx_size: default_remote_ctx_size(),
+            vision_mode: default_vision_mode(),
+            vision_base_url: String::new(),
+            vision_api_key: String::new(),
+            vision_model: String::new(),
+            mmproj_path: String::new(),
+            blender_path: String::new(),
+            tool_call_mode: default_tool_call_mode(),
         }
     }
 }
@@ -98,6 +126,20 @@ impl LlmConfig {
         } else {
             self.ctx_size
         }
+    }
+
+    pub fn prefers_prompt_json_tools(&self) -> bool {
+        match self.tool_call_mode.trim().to_ascii_lowercase().as_str() {
+            "prompt_json" => true,
+            "native" => false,
+            // Default "auto" tries Native first (supported by cloud APIs and llama-server --jinja),
+            // and `chat_with_tools` auto-downgrades to PromptJson if an endpoint rejects `tools`.
+            _ => false,
+        }
+    }
+
+    pub fn vision_enabled(&self) -> bool {
+        !self.vision_mode.trim().eq_ignore_ascii_case("disabled")
     }
 }
 

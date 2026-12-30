@@ -10,6 +10,7 @@ import { api } from '../lib/api';
 import { t } from '../lib/i18n';
 import {
   filterActiveDocs,
+  formatSourceKindLabel,
   getRelativeDocPath,
   isCoreOverviewDoc,
   sortDocsDeterministically,
@@ -24,7 +25,7 @@ type ScopeKind = 'repo' | 'project' | 'foundation';
 export function ScopeDetailPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { projects, ungrouped, refresh: refreshProjects } = useProjectsStore();
+  const { projects, ungrouped, initializingRepos, refresh: refreshProjects } = useProjectsStore();
   const { config } = useUiStore();
   const tr = t(config?.ui.language);
 
@@ -176,6 +177,20 @@ export function ScopeDetailPage() {
             <span className="shrink-0 text-[15px] font-bold text-zinc-900 dark:text-slate-100">
               {title}
             </span>
+            {kind === 'repo' && formatSourceKindLabel(repo?.sourceKind, config?.ui.language) && (
+              <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+                {formatSourceKindLabel(repo?.sourceKind, config?.ui.language)}
+              </span>
+            )}
+            {kind === 'repo' && repo && initializingRepos[repo.id] && (
+              <button
+                type="button"
+                onClick={() => navigate(`/exploring?repoId=${encodeURIComponent(repo.id)}`)}
+                className="shrink-0 animate-pulse rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
+              >
+                {tr.exploringViewLive}
+              </button>
+            )}
             <span className="shrink-0 rounded-full border border-[#E4E7EC] bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
               {tr.allDocsCount.replace('{n}', String(docs.length))}
             </span>

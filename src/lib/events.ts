@@ -1,5 +1,5 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { DownloadProgress, JobProgress, LlmStatus } from './types';
+import type { DownloadProgress, ExploreEvent, JobProgress, LlmStatus } from './types';
 
 export interface KbChangedPayload {
   uris: string[];
@@ -11,6 +11,7 @@ export async function subscribeEvents(handlers: {
   onInboxChanged?: () => void;
   onLlmStatus?: (s: LlmStatus) => void;
   onJobProgress?: (p: JobProgress) => void;
+  onExploreEvent?: (ev: ExploreEvent) => void;
   onDownloadProgress?: (p: DownloadProgress) => void;
 }): Promise<UnlistenFn> {
   const unlisteners: UnlistenFn[] = [];
@@ -35,6 +36,11 @@ export async function subscribeEvents(handlers: {
   if (handlers.onJobProgress) {
     unlisteners.push(
       await listen<JobProgress>('job://progress', (e) => handlers.onJobProgress?.(e.payload)),
+    );
+  }
+  if (handlers.onExploreEvent) {
+    unlisteners.push(
+      await listen<ExploreEvent>('explore://event', (e) => handlers.onExploreEvent?.(e.payload)),
     );
   }
   if (handlers.onDownloadProgress) {

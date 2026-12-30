@@ -156,6 +156,18 @@ impl Home {
         self.repo_cache_dir(id).join("facts.json")
     }
 
+    pub fn repo_explore_state_path(&self, id: &str) -> PathBuf {
+        self.repo_cache_dir(id).join("explore-state.json")
+    }
+
+    pub fn previews_dir(&self) -> PathBuf {
+        self.root.join("cache").join("previews")
+    }
+
+    pub fn repo_previews_dir(&self, id: &str) -> PathBuf {
+        self.previews_dir().join(id)
+    }
+
     pub fn stats_dir(&self) -> PathBuf {
         self.root.join("stats")
     }

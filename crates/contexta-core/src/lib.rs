@@ -21,6 +21,9 @@ pub mod wall;
 // ===== 代码分析与 SQLite 关系索引 =====
 pub mod index;
 
+// ===== 通用文件夹 Explore Agent =====
+pub mod explore;
+
 // ===== 外部接入（LLM 客户端、共享 MCP 工具） =====
 pub mod llm;
 pub mod mcp_tools;

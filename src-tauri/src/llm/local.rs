@@ -155,6 +155,10 @@ impl LocalBackend {
         if cfg.llm.threads > 0 {
             cmd.args(["-t", &cfg.llm.threads.to_string()]);
         }
+        let mmproj = cfg.llm.mmproj_path.trim();
+        if !mmproj.is_empty() && Path::new(mmproj).exists() {
+            cmd.args(["--mmproj", mmproj]);
+        }
         for arg in &cfg.llm.extra_args {
             if !arg.trim().is_empty() {
                 cmd.arg(arg);

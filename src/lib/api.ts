@@ -3,6 +3,7 @@ import type {
   AppInfo,
   Config,
   DocMeta,
+  ExploreSession,
   ImportFilesResult,
   IndexStatus,
   Layer,
@@ -33,8 +34,9 @@ export const api = {
   renameProject: (slug: string, name: string) =>
     invoke<void>('rename_project', { slug, name }),
   deleteProject: (slug: string) => invoke<void>('delete_project', { slug }),
-  addRepo: (path: string, project?: string) =>
-    invoke<RepoView>('add_repo', { path, project }),
+  addRepo: (path: string, project?: string, detectGitRoot?: boolean) =>
+    invoke<RepoView>('add_repo', { path, project, detectGitRoot }),
+  getExploreSessions: () => invoke<ExploreSession[]>('get_explore_sessions'),
   removeRepo: (id: string, deleteLocal: boolean) =>
     invoke<void>('remove_repo', { id, deleteLocal }),
   attachRepo: (project: string, repoId: string) =>

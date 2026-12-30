@@ -22,6 +22,13 @@ export interface LlmConfig {
   remote_api_key?: string;
   remote_model?: string;
   remote_ctx_size?: number;
+  vision_mode?: 'auto' | 'dedicated' | 'disabled' | string;
+  vision_base_url?: string;
+  vision_api_key?: string;
+  vision_model?: string;
+  mmproj_path?: string;
+  blender_path?: string;
+  tool_call_mode?: 'auto' | 'native' | 'prompt_json' | string;
 }
 
 export interface McpConfig {
@@ -57,6 +64,9 @@ export interface RepoView {
   knowledgeRoot: string;
   exists: boolean;
   pendingTodos: number;
+  sourceKind?: string;
+  isGit?: boolean;
+  needsInit?: boolean;
 }
 
 export interface ProjectView {
@@ -168,6 +178,52 @@ export interface JobProgress {
   kind: string;
   stage: string;
   message: string;
+}
+
+export type ExplorePhase =
+  | 'profiling'
+  | 'indexing'
+  | 'exploring'
+  | 'visualizing'
+  | 'synthesizing'
+  | 'writing'
+  | 'done'
+  | 'error';
+
+export type ExploreEventKind =
+  | 'stage'
+  | 'thought'
+  | 'tool_call'
+  | 'tool_result'
+  | 'plan'
+  | 'done'
+  | 'error';
+
+export interface ExploreEvent {
+  repoId: string;
+  phase: ExplorePhase | string;
+  kind: ExploreEventKind | string;
+  step?: number;
+  maxSteps?: number;
+  toolName?: string;
+  title: string;
+  detail: string;
+  timestamp: string;
+}
+
+export interface ExploreSession {
+  repoId: string;
+  repoName: string;
+  sourceKind: string;
+  status: 'running' | 'done' | 'error';
+  phase: string;
+  step?: number;
+  maxSteps?: number;
+  startedAt: string;
+  finishedAt?: string;
+  events: ExploreEvent[];
+  writtenUris: string[];
+  error?: string;
 }
 
 export interface McpSnippets {

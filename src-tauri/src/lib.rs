@@ -79,7 +79,14 @@ pub fn run() {
                 handle.clone(),
             );
             let updater = UpdaterState::new(handle.clone());
-            let job_q = JobQueue::spawn(home_for_setup.clone(), llm_rt.clone(), handle.clone());
+            let explore_sessions = crate::jobs::explore::ExploreSessionStore::default();
+            let job_q = JobQueue::spawn(
+                home_for_setup.clone(),
+                llm_rt.clone(),
+                index_svc.clone(),
+                explore_sessions.clone(),
+                handle.clone(),
+            );
             let watcher_handle = watcher::start_watcher(
                 home_for_setup.clone(),
                 index_svc.clone(),
@@ -95,6 +102,7 @@ pub fn run() {
                 mcp_http: mcp_http.clone(),
                 updater: updater.clone(),
                 jobs: job_q,
+                explore_sessions,
             });
             app.manage(watcher_handle);
 
@@ -143,6 +151,7 @@ pub fn run() {
             commands::registry::rename_project,
             commands::registry::delete_project,
             commands::registry::add_repo,
+            commands::registry::get_explore_sessions,
             commands::registry::remove_repo,
             commands::registry::attach_repo,
             commands::registry::detach_repo,

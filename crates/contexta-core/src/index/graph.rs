@@ -552,3 +552,199 @@ pub fn callers(
     };
     neighbors(idx, &q)
 }
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoreSymbolInfo {
+    pub key: String,
+    pub name: String,
+    pub qualname: String,
+    pub kind: String,
+    pub path: String,
+    pub line: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
+    pub in_degree: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoCodeOverview {
+    pub repo_id: String,
+    pub file_count: i64,
+    pub symbol_count: i64,
+    pub languages: Vec<(String, i64)>,
+    pub top_dirs: Vec<(String, i64)>,
+    pub entry_files: Vec<String>,
+    pub core_symbols: Vec<CoreSymbolInfo>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileSymbolOutline {
+    pub name: String,
+    pub qualname: String,
+    pub kind: String,
+    pub start_line: u32,
+    pub end_line: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
+    pub exported: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub doc_comment: Option<String>,
+}
+
+/// High-level CodeGraph overview for a single repository: directories, languages, entry files,
+/// and highest in-degree core symbols.
+pub fn repo_code_overview(
+    idx: &IndexHandle,
+    repo_id: &str,
+    top_n: usize,
+) -> Result<RepoCodeOverview> {
+    let top_n = top_n.clamp(1, 50) as i64;
+    idx.with_reader(|conn| {
+        let file_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM file WHERE repo_id = ?1",
+                params![repo_id],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        let symbol_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM symbol s JOIN file f ON f.node_id = s.file_id WHERE f.repo_id = ?1",
+                params![repo_id],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+
+        let mut lang_stmt = conn.prepare(
+            "SELECT lang, COUNT(*) AS cnt FROM file WHERE repo_id = ?1 GROUP BY lang ORDER BY cnt DESC LIMIT 12",
+        )?;
+        let languages: Vec<(String, i64)> = lang_stmt
+            .query_map(params![repo_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        // Aggregate top-level directory counts and spot likely entry files
+        let mut dir_counts: HashMap<String, i64> = HashMap::new();
+        let mut entry_files: Vec<String> = Vec::new();
+        let mut file_stmt = conn.prepare("SELECT rel_path FROM file WHERE repo_id = ?1 ORDER BY rel_path")?;
+        for rel in file_stmt
+            .query_map(params![repo_id], |r| r.get::<_, String>(0))?
+            .flatten()
+        {
+            let top = rel
+                .split_once('/')
+                .map(|(d, _)| format!("{d}/"))
+                .unwrap_or_else(|| ".".to_string());
+            *dir_counts.entry(top).or_insert(0) += 1;
+
+            let fname = rel.rsplit('/').next().unwrap_or(&rel).to_ascii_lowercase();
+            let depth = rel.matches('/').count();
+            if depth <= 2
+                && entry_files.len() < 16
+                && matches!(
+                    fname.as_str(),
+                    "main.rs"
+                        | "lib.rs"
+                        | "main.cpp"
+                        | "main.cc"
+                        | "main.c"
+                        | "main.go"
+                        | "main.py"
+                        | "app.py"
+                        | "__main__.py"
+                        | "index.ts"
+                        | "index.tsx"
+                        | "main.ts"
+                        | "main.tsx"
+                        | "app.tsx"
+                        | "app.ts"
+                        | "index.js"
+                        | "main.js"
+                        | "main.java"
+                        | "application.java"
+                )
+            {
+                entry_files.push(rel);
+            }
+        }
+        let mut top_dirs: Vec<(String, i64)> = dir_counts.into_iter().collect();
+        top_dirs.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        top_dirs.truncate(20);
+
+        let mut sym_stmt = conn.prepare(
+            "SELECT n.key, s.name, s.qualname, s.kind, f.rel_path, s.start_line, s.signature,
+                    (SELECT COUNT(*) FROM edge e WHERE e.dst = s.node_id AND e.rel IN ('calls','references','extends','implements','code_ref','mentions')) AS deg
+             FROM symbol s
+             JOIN node n ON n.id = s.node_id
+             JOIN file f ON f.node_id = s.file_id
+             WHERE f.repo_id = ?1
+             ORDER BY deg DESC, s.exported DESC, s.name ASC
+             LIMIT ?2",
+        )?;
+        let core_symbols: Vec<CoreSymbolInfo> = sym_stmt
+            .query_map(params![repo_id, top_n], |r| {
+                Ok(CoreSymbolInfo {
+                    key: r.get(0)?,
+                    name: r.get(1)?,
+                    qualname: r.get(2)?,
+                    kind: r.get(3)?,
+                    path: r.get(4)?,
+                    line: r.get::<_, i64>(5)?.max(1) as u32,
+                    signature: r.get(6)?,
+                    in_degree: r.get(7)?,
+                })
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        Ok(RepoCodeOverview {
+            repo_id: repo_id.to_string(),
+            file_count,
+            symbol_count,
+            languages,
+            top_dirs,
+            entry_files,
+            core_symbols,
+        })
+    })
+}
+
+/// Ordered symbol outline for a single indexed file (without loading the full source file).
+pub fn file_symbols(
+    idx: &IndexHandle,
+    repo_id: &str,
+    rel_path: &str,
+) -> Result<Vec<FileSymbolOutline>> {
+    let clean = rel_path.trim().replace('\\', "/");
+    let clean = clean.strip_prefix("./").unwrap_or(&clean).to_string();
+    idx.with_reader(|conn| {
+        let mut stmt = conn.prepare(
+            "SELECT s.name, s.qualname, s.kind, s.start_line, s.end_line,
+                    s.signature, s.exported, s.doc_comment
+             FROM symbol s
+             JOIN file f ON f.node_id = s.file_id
+             WHERE f.repo_id = ?1 AND f.rel_path = ?2
+             ORDER BY s.start_line ASC, s.name ASC
+             LIMIT 300",
+        )?;
+        let out: Vec<FileSymbolOutline> = stmt
+            .query_map(params![repo_id, clean], |r| {
+                Ok(FileSymbolOutline {
+                    name: r.get(0)?,
+                    qualname: r.get(1)?,
+                    kind: r.get(2)?,
+                    start_line: r.get::<_, i64>(3)?.max(1) as u32,
+                    end_line: r.get::<_, i64>(4)?.max(1) as u32,
+                    signature: r.get(5)?,
+                    exported: r.get::<_, i64>(6)? != 0,
+                    doc_comment: r.get(7)?,
+                })
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        Ok(out)
+    })
+}

@@ -20,6 +20,10 @@ pub struct RepoView {
     pub knowledge_root: String,
     pub exists: bool,
     pub pending_todos: usize,
+    pub source_kind: String,
+    pub is_git: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub needs_init: Option<bool>,
 }
 
 #[derive(Serialize)]
@@ -50,6 +54,9 @@ fn to_repo_view(
         knowledge_root: r.knowledge_root(&state.home).to_string_lossy().to_string(),
         exists: Path::new(&r.path).exists(),
         pending_todos: pending_count_for_repo(todos, &r.id),
+        source_kind: r.source_kind.clone(),
+        is_git: r.is_git,
+        needs_init: None,
     }
 }
 
@@ -136,17 +143,34 @@ pub fn add_repo(
     watcher: State<'_, crate::watcher::WatcherHandle>,
     path: String,
     project: Option<String>,
+    detect_git_root: Option<bool>,
 ) -> Result<RepoView, CmdError> {
-    let outcome = Registry::add_repo(&state.home, Path::new(&path), project.as_deref())?;
+    let outcome = Registry::add_folder(
+        &state.home,
+        Path::new(&path),
+        project.as_deref(),
+        detect_git_root.unwrap_or(false),
+    )?;
     if outcome.needs_init {
         state.jobs.enqueue_repo_init(outcome.repo.id.clone());
     }
     watcher.refresh_watched_repos(&state.home);
     state.index.notify_registry_changed();
-    state.index.enqueue_reconcile_repo(outcome.repo.id.clone());
+    if outcome.repo.is_git || outcome.repo.source_kind == "code" || outcome.repo.source_kind == "mixed" {
+        state.index.enqueue_reconcile_repo(outcome.repo.id.clone());
+    }
     let todos = list_pending(&state.home).unwrap_or_default();
     let _ = app.emit("registry://changed", json!({}));
-    Ok(to_repo_view(&state, &outcome.repo, &todos))
+    let mut view = to_repo_view(&state, &outcome.repo, &todos);
+    view.needs_init = Some(outcome.needs_init);
+    Ok(view)
+}
+
+#[tauri::command]
+pub fn get_explore_sessions(
+    state: State<'_, AppState>,
+) -> Vec<crate::jobs::explore::ExploreSession> {
+    state.explore_sessions.list()
 }
 
 #[tauri::command]
