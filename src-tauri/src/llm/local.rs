@@ -1,7 +1,7 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::net::TcpListener;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -55,7 +55,14 @@ impl LocalBackend {
         s.provider = "local".to_string();
         if s.version.is_none() {
             if let Some(c) = cfg {
-                s.version = probe_version(&c.llm.llama_server_path);
+                let probe_target = if c.llm.llama_server_path.trim().is_empty() {
+                    contexta_core::paths::install_llama_exe()
+                } else {
+                    PathBuf::from(c.llm.llama_server_path.trim())
+                };
+                if probe_target.exists() {
+                    s.version = probe_version(&probe_target.to_string_lossy());
+                }
             }
         }
         s
@@ -90,8 +97,12 @@ impl LocalBackend {
         };
 
         if server_path.is_empty() || !Path::new(&server_path).exists() {
+            let exe_name = install_llama
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("llama-server");
             let msg = format!(
-                "尚未下载 llama-server.exe（安装目录: {}）",
+                "尚未下载 {exe_name}（安装目录: {}）",
                 install_llama.display()
             );
             self.set_status("error", Some(msg.clone()), None, None).await;

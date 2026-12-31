@@ -158,7 +158,7 @@ export function DocPage() {
       />
 
       <main className="flex-1 overflow-y-auto px-10 pb-20 pt-6">
-        <div className="mx-auto w-full max-w-[740px]">
+        <div className="mx-auto w-full max-w-185">
           {error ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               {error}

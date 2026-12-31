@@ -141,7 +141,7 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
             </span>
           </div>
           {event.detail && (
-            <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-[12.5px] leading-relaxed text-zinc-700 dark:text-slate-200">
+            <pre className="mt-2 whitespace-pre-wrap wrap-break-word font-sans text-[12.5px] leading-relaxed text-zinc-700 dark:text-slate-200">
               {event.detail}
             </pre>
           )}
@@ -225,7 +225,7 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
             )}
           </button>
           {event.detail && (
-            <pre className="mt-1.5 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-zinc-600 dark:text-slate-400">
+            <pre className="mt-1.5 whitespace-pre-wrap wrap-break-word font-mono text-[11px] leading-relaxed text-zinc-600 dark:text-slate-400">
               {previewText}
             </pre>
           )}
@@ -270,7 +270,7 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
             {event.title}
           </div>
           {event.detail && (
-            <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[11px] text-red-600/90 dark:text-red-300/90">
+            <pre className="mt-1 whitespace-pre-wrap wrap-break-word font-mono text-[11px] text-red-600/90 dark:text-red-300/90">
               {event.detail}
             </pre>
           )}
@@ -380,7 +380,7 @@ export function ExploringPage() {
           <div className="flex min-w-0 items-center gap-2.5">
             <BackButton label={tr.backHome} onClick={() => navigate('/')} />
 
-            <span className="h-[18px] w-px shrink-0 bg-[#E4E7EC] dark:bg-slate-700" />
+            <span className="h-4.5 w-px shrink-0 bg-[#E4E7EC] dark:bg-slate-700" />
 
             <span className="shrink-0 text-[14.5px] font-bold text-zinc-900 dark:text-slate-100">
               {displayName || tr.exploringTitle}
@@ -491,7 +491,7 @@ export function ExploringPage() {
         <>
           {/* Pipeline Stage Stepper */}
           <div className="shrink-0 border-b border-[#E8ECF1] bg-white/80 px-7 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mx-auto flex max-w-[880px] items-center justify-between gap-2">
+            <div className="mx-auto flex max-w-220 items-center justify-between gap-2">
               {PIPELINE_STAGES.map((stage, idx) => {
                 const completed =
                   activeSession.status === 'done' || idx < currentStageIdx;
@@ -548,11 +548,11 @@ export function ExploringPage() {
               onScroll={handleScroll}
               className="h-full overflow-y-auto px-7 py-6"
             >
-              <div className="relative mx-auto max-w-[880px] space-y-3.5 pb-10">
+              <div className="relative mx-auto max-w-220 space-y-3.5 pb-10">
                 {/* Vertical connector line */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-12 left-[9px] top-3 w-px bg-[#E2E6EC] dark:bg-slate-800"
+                  className="pointer-events-none absolute bottom-12 left-2.25 top-3 w-px bg-[#E2E6EC] dark:bg-slate-800"
                 />
 
                 {activeSession.events.map((ev, i) => (
@@ -575,7 +575,7 @@ export function ExploringPage() {
                 )}
 
                 {activeSession.status === 'done' && (
-                  <div className="relative mt-4 rounded-[12px] border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                  <div className="relative mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/30">
                     <div className="flex items-center gap-2 text-[13.5px] font-bold text-emerald-800 dark:text-emerald-200">
                       <CheckCircleIcon className="h-4.5 w-4.5 shrink-0" strokeWidth={2} />
                       <span>{tr.exploringGeneratedDocs}</span>
@@ -590,7 +590,7 @@ export function ExploringPage() {
                             key={uri}
                             type="button"
                             onClick={() => navigate(`/doc?uri=${encodeURIComponent(uri)}`)}
-                            className="flex items-center gap-1.5 rounded-[8px] border border-emerald-300/80 bg-white px-2.5 py-1.5 font-mono text-[11.5px] font-medium text-emerald-800 shadow-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
+                            className="flex items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-white px-2.5 py-1.5 font-mono text-[11.5px] font-medium text-emerald-800 shadow-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
                           >
                             <DocumentTextIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
                             <span>{getRelativeDocPath(uri)}</span>

@@ -669,16 +669,22 @@ fn detect_host_profile() -> HostProfile {
 
     #[cfg(target_os = "macos")]
     {
-        let is_arm = cfg!(target_arch = "aarch64");
+        let is_arm = cfg!(target_arch = "aarch64") || macos_rosetta_translated();
+        let cpu_brand = macos_sysctl_str("machdep.cpu.brand_string");
+        let gpu_label = match cpu_brand {
+            Some(brand) if is_arm => format!("{brand} (Metal)"),
+            Some(brand) => brand,
+            None if is_arm => "Apple Silicon (Metal)".to_string(),
+            None => "Apple Intel".to_string(),
+        };
         HostProfile {
-            platform,
-            gpu_vendor: if is_arm { "apple" } else { "none" }.to_string(),
-            gpu_names: vec![if is_arm {
-                "Apple Silicon (Metal)"
+            platform: if is_arm && cfg!(target_arch = "x86_64") {
+                "macos-aarch64".to_string()
             } else {
-                "Apple Intel"
-            }
-            .to_string()],
+                platform
+            },
+            gpu_vendor: if is_arm { "apple" } else { "none" }.to_string(),
+            gpu_names: vec![gpu_label],
             cuda_version: None,
             has_nvcuda: false,
             has_vulkan: false,
@@ -735,6 +741,26 @@ fn detect_host_profile() -> HostProfile {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn macos_sysctl_str(key: &str) -> Option<String> {
+    let out = Command::new("sysctl").args(["-n", key]).output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let val = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if val.is_empty() {
+        None
+    } else {
+        Some(val)
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_rosetta_translated() -> bool {
+    macos_sysctl_str("sysctl.proc_translated").as_deref() == Some("1")
+}
+
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn classify_gpu_vendor(gpu_names: &[String], nvidia_hint: bool) -> String {
     let joined = gpu_names
         .iter()
@@ -754,6 +780,7 @@ fn classify_gpu_vendor(gpu_names: &[String], nvidia_hint: bool) -> String {
     }
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn is_amd_rocm_gpu(gpu_names: &[String]) -> bool {
     gpu_names.iter().any(|name| {
         let lower = name.to_ascii_lowercase();
@@ -770,6 +797,7 @@ fn is_amd_rocm_gpu(gpu_names: &[String]) -> bool {
     })
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn probe_nvidia_smi() -> (Vec<String>, Option<(u32, u32)>) {
     let mut cmd = Command::new("nvidia-smi");
     #[cfg(windows)]
@@ -809,6 +837,7 @@ fn probe_nvidia_smi() -> (Vec<String>, Option<(u32, u32)>) {
     (names, cuda_version)
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn parse_cuda_version(smi_output: &str) -> Option<(u32, u32)> {
     let idx = smi_output.find("CUDA Version:")?;
     let rest = &smi_output[idx + "CUDA Version:".len()..];
@@ -1180,6 +1209,10 @@ fn extract_tar_gz(tar_gz_path: &Path, dst_dir: &Path) -> Result<(), String> {
         let out_path = dst_dir.join(&rel);
         if let Some(parent) = out_path.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        // Remove stale file or symlink before unpacking so `.dylib` symlinks never fail with EEXIST.
+        if !entry.header().entry_type().is_dir() && fs::symlink_metadata(&out_path).is_ok() {
+            let _ = fs::remove_file(&out_path);
         }
         entry
             .unpack(&out_path)

@@ -259,11 +259,13 @@ export function SettingsPage() {
   };
 
   const handlePickBlenderExe = async () => {
+    const isWin =
+      typeof navigator !== 'undefined' && /Win/i.test(navigator.platform || navigator.userAgent);
     const picked = await open({
       multiple: false,
       directory: false,
-      title: 'blender.exe',
-      filters: [{ name: 'Blender', extensions: ['exe'] }],
+      title: isWin ? 'blender.exe' : 'Blender',
+      ...(isWin ? { filters: [{ name: 'Blender', extensions: ['exe'] }] } : {}),
     });
     if (typeof picked !== 'string') return;
     setBlenderPathInput(picked);
@@ -304,6 +306,7 @@ export function SettingsPage() {
     try {
       await api.downloadLocalAssets();
       await refreshAssets();
+      await refreshLlm();
       setDownload(null);
     } catch (e) {
       setLlmErr(
@@ -334,6 +337,8 @@ export function SettingsPage() {
     try {
       if (llmStatus.state === 'ready' || llmStatus.state === 'starting') {
         await api.llmStop();
+      } else if (assets && (!assets.llamaInstalled || !assets.modelInstalled)) {
+        await handleDownloadAssets();
       } else {
         await api.llmStart();
       }
@@ -369,9 +374,13 @@ export function SettingsPage() {
 
   const isDownloading =
     download?.status === 'downloading' || download?.status === 'extracting';
-  const downloadingLlama = isDownloading && download?.component === 'llama';
-  const downloadingModel =
-    isDownloading && (download?.component === 'model' || download?.component !== 'llama');
+  const downloadingLlama =
+    isDownloading &&
+    (download?.component === 'manifest' ||
+      download?.component === 'llama' ||
+      download?.component === 'cudart' ||
+      download?.component === 'extract');
+  const downloadingModel = isDownloading && download?.component === 'model';
 
   const isWarmPreset =
     cfg?.ui.theme === 'light' &&
@@ -752,9 +761,9 @@ export function SettingsPage() {
                       </label>
                     </div>
 
-                    {(llmErr || llmStatus.message) && (
+                    {(llmErr || llmStatus.message || (download?.status === 'error' ? download.message : null)) && (
                       <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-300">
-                        {llmErr || llmStatus.message}
+                        {llmErr || llmStatus.message || download?.message}
                       </div>
                     )}
                     {testReply && (
@@ -818,7 +827,9 @@ export function SettingsPage() {
                         <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
                           {assets?.llamaInstalled
                             ? llmStatus.version || tr.modelInstalled
-                            : tr.modelNotInstalled}
+                            : assets?.detectedPlatform
+                              ? `${tr.modelNotInstalled} · ${assets.detectedPlatform}${assets.detectedGpu ? ` (${assets.detectedGpu})` : ''}`
+                              : tr.modelNotInstalled}
                         </div>
                       </div>
                     </div>
@@ -955,9 +966,9 @@ export function SettingsPage() {
                       </div>
                     </div>
 
-                    {(llmErr || llmStatus.message) && (
+                    {(llmErr || llmStatus.message || (download?.status === 'error' ? download.message : null)) && (
                       <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-300">
-                        {llmErr || llmStatus.message}
+                        {llmErr || llmStatus.message || download?.message}
                       </div>
                     )}
                     {testReply && (
