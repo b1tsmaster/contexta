@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use serde::Serialize;
 use tauri::State;
 
@@ -15,27 +13,6 @@ pub struct McpSnippets {
     pub json: String,
     pub http_url: String,
     pub agent_rules: String,
-}
-
-pub fn find_mcp_path() -> String {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let candidate = dir.join("contexta-mcp.exe");
-            if candidate.exists() {
-                return candidate.to_string_lossy().to_string();
-            }
-            // Dev fallback: target/debug/contexta-mcp.exe
-            let dev_candidate = dir.join("contexta-mcp");
-            if dev_candidate.exists() {
-                return dev_candidate.to_string_lossy().to_string();
-            }
-        }
-    }
-    let fallback = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(|r| r.join("target").join("debug").join("contexta-mcp.exe"))
-        .unwrap_or_else(|| PathBuf::from("contexta-mcp.exe"));
-    fallback.to_string_lossy().to_string()
 }
 
 const AGENT_RULES: &str = r#"## Contexta 知识库规则
@@ -75,20 +52,18 @@ pub async fn mcp_server_stop(state: State<'_, AppState>) -> Result<(), CmdError>
 
 #[tauri::command]
 pub fn get_mcp_snippets(state: State<'_, AppState>) -> Result<McpSnippets, CmdError> {
-    let mcp = find_mcp_path();
-    let escaped = mcp.replace('\\', "\\\\");
     let port = contexta_core::config::Config::load(&state.home)
         .ok()
         .map(|c| c.mcp.http_port)
         .filter(|&p| p > 0)
         .unwrap_or(crate::mcp_http::DEFAULT_MCP_HTTP_PORT);
     let http_url = format!("http://127.0.0.1:{port}/mcp");
-    let claude_code = format!("claude mcp add contexta -- \"{mcp}\"");
+    let claude_code = format!("claude mcp add --transport http contexta {http_url}");
     let codex = format!(
-        "[mcp_servers.contexta]\ncommand = \"{escaped}\"\nargs = []"
+        "[mcp_servers.contexta]\nurl = \"{http_url}\""
     );
     let json = format!(
-        "{{\n  \"mcpServers\": {{\n    \"contexta\": {{\n      \"command\": \"{escaped}\",\n      \"args\": []\n    }}\n  }}\n}}"
+        "{{\n  \"mcpServers\": {{\n    \"contexta\": {{\n      \"url\": \"{http_url}\"\n    }}\n  }}\n}}"
     );
     Ok(McpSnippets {
         claude_code,

@@ -249,7 +249,35 @@ pub fn reveal_path(path: String) -> Result<(), CmdError> {
         }
         Ok(())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        if p.is_file() {
+            Command::new("open")
+                .args(["-R", &path])
+                .spawn()
+                .map_err(|e| CmdError::internal(e.to_string()))?;
+        } else {
+            Command::new("open")
+                .arg(&path)
+                .spawn()
+                .map_err(|e| CmdError::internal(e.to_string()))?;
+        }
+        Ok(())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let target = if p.is_file() {
+            p.parent().unwrap_or(p)
+        } else {
+            p
+        };
+        Command::new("xdg-open")
+            .arg(target)
+            .spawn()
+            .map_err(|e| CmdError::internal(e.to_string()))?;
+        Ok(())
+    }
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
         let _ = path;
         Ok(())

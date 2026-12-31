@@ -35,10 +35,6 @@ jobs:
         with:
           workspaces: '. -> target'
 
-      - name: Build contexta-mcp sidecar
-        shell: pwsh
-        run: ./scripts/build-mcp.ps1
-
       - name: Configure updater artifacts (when signing key secret is set)
         shell: pwsh
         env:

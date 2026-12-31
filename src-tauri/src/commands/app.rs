@@ -3,7 +3,6 @@ use serde::Serialize;
 use tauri::State;
 
 use super::CmdError;
-use crate::commands::mcp::find_mcp_path;
 use crate::state::AppState;
 use crate::updater::UpdateInfo;
 
@@ -12,7 +11,6 @@ use crate::updater::UpdateInfo;
 pub struct AppInfo {
     pub version: String,
     pub home: String,
-    pub mcp_path: String,
 }
 
 #[tauri::command]
@@ -20,7 +18,6 @@ pub fn get_app_info(state: State<'_, AppState>) -> Result<AppInfo, CmdError> {
     Ok(AppInfo {
         version: env!("CARGO_PKG_VERSION").to_string(),
         home: state.home.root.to_string_lossy().to_string(),
-        mcp_path: find_mcp_path(),
     })
 }
 

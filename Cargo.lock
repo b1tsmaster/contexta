@@ -755,19 +755,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "contexta-mcp"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "contexta-core",
- "serde",
- "serde_json",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "cookie"
 version = "0.18.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

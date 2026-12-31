@@ -3,7 +3,6 @@ resolver = "3"
 members = [
   "src-tauri",
   "crates/contexta-core",
-  "crates/contexta-mcp",
 ]
 
 [workspace.package]

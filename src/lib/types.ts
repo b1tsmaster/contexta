@@ -3,7 +3,6 @@ export type Layer = 'foundation' | 'project' | 'repo';
 export interface AppInfo {
   version: string;
   home: string;
-  mcpPath: string;
 }
 
 export interface LlmConfig {
