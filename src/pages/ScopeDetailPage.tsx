@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import clsx from 'clsx';
 import {
-  ArrowLeftIcon,
   FolderOpenIcon,
   LinkSlashIcon,
 } from '@heroicons/react/24/outline';
+import { BackButton } from '../components/ui/BackButton';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
 import {
@@ -162,14 +162,7 @@ export function ScopeDetailPage() {
       <TitleBar
         left={
           <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <ArrowLeftIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              <span>{tr.backHome}</span>
-            </button>
+            <BackButton label={tr.backHome} onClick={() => navigate('/')} />
 
             <span className="h-[18px] w-px shrink-0 bg-[#E4E7EC] dark:bg-slate-700" />
 

@@ -18,6 +18,10 @@ interface TitleBarProps {
   className?: string;
 }
 
+const isMac =
+  typeof navigator !== 'undefined' &&
+  /Macintosh|MacIntel|MacPPC|Mac68K/i.test(navigator.platform || navigator.userAgent);
+
 export function TitleBar({
   left,
   right,
@@ -29,6 +33,7 @@ export function TitleBar({
   const tr = t(config?.ui.language);
 
   useEffect(() => {
+    if (isMac) return;
     const win = getCurrentWindow();
     void win.isMaximized().then(setMaximized).catch(() => {});
 
@@ -61,7 +66,8 @@ export function TitleBar({
     <header
       data-tauri-drag-region
       className={clsx(
-        'relative flex h-[52px] shrink-0 select-none items-center justify-between pl-4',
+        'relative flex h-[52px] shrink-0 select-none items-center justify-between',
+        isMac ? 'pl-[88px]' : 'pl-4',
         borderBottom && 'border-b border-[#EAEDF2] dark:border-slate-800',
         className,
       )}
@@ -83,50 +89,56 @@ export function TitleBar({
             <span className="truncate">{tr.searchButtonLabel}</span>
           </span>
           <kbd className="shrink-0 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none text-slate-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300">
-            Ctrl+K
+            {isMac ? '⌘K' : 'Ctrl+K'}
           </kbd>
         </button>
       </div>
 
-      {/* Right page controls + native-style window caption buttons */}
+      {/* Right page controls + native-style window caption buttons (Windows/Linux) */}
       <div className="flex h-full shrink-0 items-center">
-        {right && <div className="flex items-center gap-2 pr-2">{right}</div>}
+        {right && (
+          <div className={clsx('flex items-center gap-2', isMac ? 'pr-4' : 'pr-2')}>
+            {right}
+          </div>
+        )}
 
-        <div className="flex h-full items-stretch">
-          <button
-            type="button"
-            onClick={handleMinimize}
-            aria-label="最小化"
-            title="最小化"
-            className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
-          >
-            <MinusIcon className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-          </button>
+        {!isMac && (
+          <div className="flex h-full items-stretch">
+            <button
+              type="button"
+              onClick={handleMinimize}
+              aria-label="最小化"
+              title="最小化"
+              className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            >
+              <MinusIcon className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+            </button>
 
-          <button
-            type="button"
-            onClick={handleToggleMaximize}
-            aria-label={maximized ? '向下还原' : '最大化'}
-            title={maximized ? '向下还原' : '最大化'}
-            className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
-          >
-            {maximized ? (
-              <Square2StackIcon className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
-            ) : (
-              <StopIcon className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={handleToggleMaximize}
+              aria-label={maximized ? '向下还原' : '最大化'}
+              title={maximized ? '向下还原' : '最大化'}
+              className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            >
+              {maximized ? (
+                <Square2StackIcon className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
+              ) : (
+                <StopIcon className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="关闭"
-            title="关闭"
-            className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-[#E81123] hover:text-white dark:text-slate-300 dark:hover:bg-[#E81123] dark:hover:text-white"
-          >
-            <XMarkIcon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="关闭"
+              title="关闭"
+              className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-[#E81123] hover:text-white dark:text-slate-300 dark:hover:bg-[#E81123] dark:hover:text-white"
+            >
+              <XMarkIcon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

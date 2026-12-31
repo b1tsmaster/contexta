@@ -12,7 +12,7 @@ import {
 } from '../lib/markdownCodec';
 import type { ReadDocResponse } from '../lib/types';
 import { useUiStore } from '../store/ui';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { BackButton } from '../components/ui/BackButton';
 import { TitleBar } from '../components/TitleBar';
 
 export function DocPage() {
@@ -149,16 +149,11 @@ export function DocPage() {
       <TitleBar
         borderBottom={false}
         left={
-          <button
-            type="button"
-            onClick={() => void handleClose()}
+          <BackButton
+            label={tr.backHome}
             title={tr.close}
-            aria-label={tr.close}
-            className="flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <ArrowLeftIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>{tr.backHome}</span>
-          </button>
+            onClick={() => void handleClose()}
+          />
         }
       />
 

@@ -27,7 +27,7 @@ const zh = {
   placeholderFoundationTitle: '知识技能 · 技能与知识展示区',
   placeholderFoundationSub: '当用户尚未创建任何项目时，打开 App 默认直接显示知识技能',
   settings: '设置',
-  backHome: '返回',
+  backHome: '返回首页',
   close: '关闭并返回首页',
   saveModified: '已修改 · 关闭时自动保存',
   saveSaving: '正在保存…',

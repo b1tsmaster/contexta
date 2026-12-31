@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import clsx from 'clsx';
 import {
   ClockIcon,
@@ -163,14 +164,11 @@ export function CommandPalette() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         togglePalette();
-      } else if (e.key === 'Escape' && paletteOpen) {
-        e.preventDefault();
-        close();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paletteOpen, togglePalette, close]);
+  }, [togglePalette]);
 
   // Reset and autofocus whenever opened
   useEffect(() => {
@@ -449,22 +447,20 @@ export function CommandPalette() {
     }
   };
 
-  if (!paletteOpen) return null;
-
   let runningIdx = 0;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/45 px-4 pt-[72px] backdrop-blur-[1.5px]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex max-h-[min(560px,calc(100vh-110px))] w-full max-w-[660px] flex-col overflow-hidden rounded-[12px] border border-slate-200 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.28)] dark:border-slate-700 dark:bg-slate-900"
-      >
+    <Dialog open={paletteOpen} onClose={close} className="relative z-50">
+      <DialogBackdrop
+        transition
+        className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1.5px] transition duration-100 ease-out data-closed:opacity-0"
+      />
+
+      <div className="fixed inset-0 flex items-start justify-center px-4 pt-[72px]">
+        <DialogPanel
+          transition
+          className="flex max-h-[min(560px,calc(100vh-110px))] w-full max-w-[660px] flex-col overflow-hidden rounded-[12px] border border-slate-200 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.28)] transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 dark:border-slate-700 dark:bg-slate-900"
+        >
         {/* Top search input */}
         <div className="shrink-0 px-4 pb-2 pt-3.5">
           <div className="flex items-center gap-2.5 rounded-[8px] border border-blue-500 bg-white px-3 py-2 ring-2 ring-blue-500/15 dark:border-blue-400 dark:bg-slate-950">
@@ -475,6 +471,7 @@ export function CommandPalette() {
             />
             <input
               ref={inputRef}
+              autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleInputKeyDown}
@@ -679,7 +676,8 @@ export function CommandPalette() {
             </span>
           )}
         </div>
+        </DialogPanel>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Radio, RadioGroup } from '@headlessui/react';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import clsx from 'clsx';
@@ -16,7 +17,9 @@ import type {
 } from '../lib/types';
 import { useLlmStore } from '../store/llm';
 import { useUiStore } from '../store/ui';
-import { ArrowLeftIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { AppSelect } from '../components/ui/AppSelect';
+import { BackButton } from '../components/ui/BackButton';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import { TitleBar } from '../components/TitleBar';
 
@@ -383,16 +386,7 @@ export function SettingsPage() {
   return (
     <div className="ctx-window-surface flex h-screen w-screen flex-col overflow-hidden text-zinc-900 dark:text-slate-100">
       <TitleBar
-        left={
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <ArrowLeftIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>{tr.backHome}</span>
-          </button>
-        }
+        left={<BackButton label={tr.backHome} onClick={() => navigate('/')} />}
       />
 
       <main className="flex-1 overflow-y-auto px-10 pb-6 pt-5">
@@ -505,22 +499,17 @@ export function SettingsPage() {
                 <div className="flex items-center justify-between gap-3 px-5 py-3">
                   <span className="text-[13px] font-medium">{tr.fontLabel}</span>
                   <div className="flex items-center gap-2">
-                    <select
+                    <AppSelect
+                      ariaLabel={tr.fontLabel}
                       value={cfg.ui.font_family ?? 'Microsoft YaHei UI'}
-                      onChange={(e) =>
+                      options={FONT_OPTIONS.map((f) => ({ value: f, label: f }))}
+                      onChange={(font_family) =>
                         void commitConfig({
                           ...cfg,
-                          ui: { ...cfg.ui, font_family: e.target.value },
+                          ui: { ...cfg.ui, font_family },
                         })
                       }
-                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                    >
-                      {FONT_OPTIONS.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
-                      ))}
-                    </select>
+                    />
 
                     <div className="flex items-center rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
                       <button
@@ -563,19 +552,20 @@ export function SettingsPage() {
                 {/* Language */}
                 <div className="flex items-center justify-between gap-3 px-5 py-3">
                   <span className="text-[13px] font-medium">{tr.languageLabel}</span>
-                  <select
+                  <AppSelect
+                    ariaLabel={tr.languageLabel}
                     value={cfg.ui.language}
-                    onChange={(e) =>
+                    options={[
+                      { value: 'zh-CN', label: '简体中文' },
+                      { value: 'en', label: 'English' },
+                    ]}
+                    onChange={(language) =>
                       void commitConfig({
                         ...cfg,
-                        ui: { ...cfg.ui, language: e.target.value },
+                        ui: { ...cfg.ui, language },
                       })
                     }
-                    className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <option value="zh-CN">简体中文</option>
-                    <option value="en">English</option>
-                  </select>
+                  />
                 </div>
               </div>
             </section>
@@ -629,32 +619,27 @@ export function SettingsPage() {
                       {tr.llmProviderHint}
                     </div>
                   </div>
-                  <div className="inline-flex rounded-[8px] border border-[#E4E7EC] bg-[#F4F6F9] p-0.5 dark:border-slate-700 dark:bg-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => void handleSwitchLlmProvider('local')}
-                      className={clsx(
-                        'rounded-[6px] px-3 py-1 text-xs transition-colors',
-                        (cfg.llm.provider ?? 'local') !== 'cloud'
-                          ? 'bg-white font-semibold text-zinc-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
-                          : 'text-zinc-600 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-200',
-                      )}
+                  <RadioGroup
+                    value={(cfg.llm.provider ?? 'local') === 'cloud' ? 'cloud' : 'local'}
+                    onChange={(provider: 'local' | 'cloud') =>
+                      void handleSwitchLlmProvider(provider)
+                    }
+                    aria-label={tr.llmProviderLabel}
+                    className="inline-flex rounded-[8px] border border-[#E4E7EC] bg-[#F4F6F9] p-0.5 dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <Radio
+                      value="local"
+                      className="cursor-pointer rounded-[6px] px-3 py-1 text-xs text-zinc-600 transition-colors hover:text-zinc-900 focus:outline-none data-checked:bg-white data-checked:font-semibold data-checked:text-zinc-900 data-checked:shadow-xs dark:text-slate-400 dark:hover:text-slate-200 dark:data-checked:bg-slate-700 dark:data-checked:text-slate-100"
                     >
                       {tr.llmProviderLocal}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSwitchLlmProvider('cloud')}
-                      className={clsx(
-                        'rounded-[6px] px-3 py-1 text-xs transition-colors',
-                        cfg.llm.provider === 'cloud'
-                          ? 'bg-white font-semibold text-zinc-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
-                          : 'text-zinc-600 hover:text-zinc-900 dark:text-slate-400 dark:hover:text-slate-200',
-                      )}
+                    </Radio>
+                    <Radio
+                      value="cloud"
+                      className="cursor-pointer rounded-[6px] px-3 py-1 text-xs text-zinc-600 transition-colors hover:text-zinc-900 focus:outline-none data-checked:bg-white data-checked:font-semibold data-checked:text-zinc-900 data-checked:shadow-xs dark:text-slate-400 dark:hover:text-slate-200 dark:data-checked:bg-slate-700 dark:data-checked:text-slate-100"
                     >
                       {tr.llmProviderCloud}
-                    </button>
-                  </div>
+                    </Radio>
+                  </RadioGroup>
                 </div>
 
                 {cfg.llm.provider === 'cloud' ? (
@@ -989,15 +974,17 @@ export function SettingsPage() {
                 <div className="space-y-2.5 px-5 py-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium">{tr.exploreSettingsTitle}</span>
-                    <select
+                    <AppSelect
+                      ariaLabel={tr.exploreSettingsTitle}
                       value={cfg.llm.vision_mode ?? 'auto'}
-                      onChange={(e) => void commitExploreFields({ vision_mode: e.target.value })}
-                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                    >
-                      <option value="auto">{tr.visionModeAuto}</option>
-                      <option value="dedicated">{tr.visionModeDedicated}</option>
-                      <option value="disabled">{tr.visionModeDisabled}</option>
-                    </select>
+                      options={[
+                        { value: 'auto', label: tr.visionModeAuto },
+                        { value: 'dedicated', label: tr.visionModeDedicated },
+                        { value: 'disabled', label: tr.visionModeDisabled },
+                      ]}
+                      onChange={(vision_mode) => void commitExploreFields({ vision_mode })}
+                      className="py-1"
+                    />
                   </div>
 
                   {(cfg.llm.vision_mode ?? 'auto') !== 'disabled' && (
@@ -1134,22 +1121,23 @@ export function SettingsPage() {
 
                 <div className="flex items-center justify-between gap-3 px-5 py-3">
                   <span className="text-[13px] font-medium">{tr.newRepoStorage}</span>
-                  <select
+                  <AppSelect
+                    ariaLabel={tr.newRepoStorage}
                     value={cfg.repo_defaults.new_repo_storage}
-                    onChange={(e) =>
+                    options={[
+                      { value: 'local', label: tr.storageLocal },
+                      { value: 'in_repo', label: tr.storageInRepo },
+                    ]}
+                    onChange={(new_repo_storage) =>
                       void commitConfig({
                         ...cfg,
                         repo_defaults: {
                           ...cfg.repo_defaults,
-                          new_repo_storage: e.target.value,
+                          new_repo_storage,
                         },
                       })
                     }
-                    className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <option value="local">{tr.storageLocal}</option>
-                    <option value="in_repo">{tr.storageInRepo}</option>
-                  </select>
+                  />
                 </div>
               </div>
             </section>

@@ -19,7 +19,7 @@
 - **技术栈**：
   - **桌面壳 & 后端**：Tauri 2 + Rust（Edition 2024，Cargo Workspace：`contexta-core`、`contexta-mcp`、`src-tauri`）
   - **索引与检索**：`rusqlite`（bundled SQLite, WAL + FTS5）+ `jieba-rs` 中文分词 + `tree-sitter`（Rust / TS / TSX / JS / Python / Go / Java / C / C++）+ `xxhash-rust`
-  - **前端**：React 19 + TypeScript 6 + Vite 8 + Tailwind CSS 4 + Zustand 5 + React Router 7 + `@heroicons/react`
+  - **前端**：React 19 + TypeScript 6 + Vite 8 + Tailwind CSS 4 + Zustand 5 + React Router 7 + `@headlessui/react` + `@heroicons/react`
   - **后台 LLM**：`llama-server.exe`（本地 OpenAI 兼容 HTTP，默认端口 `0` 自动分配）或云端 OpenAI 兼容接口（Base URL + API Key）
 - **运行时数据目录（`CONTEXTA_HOME` 或 `~/.contexta/`）**：
   - `config.json` / `registry.json` / `runtime.json` / `.lock`
@@ -165,7 +165,7 @@ contexta/
     │   ├── UpdateModal.tsx        # 更新弹窗（Minor / Major）
     │   ├── TrayMenu.tsx           # 独立托盘菜单小窗
     │   ├── home/                  # FoundationSplitView / TreemapBlockCard
-    │   ├── ui/                    # CircleCloseBtn / ToggleSwitch
+    │   ├── ui/                    # AppSelect / CircleCloseBtn / OutsidePointerDismiss / ToggleSwitch
     │   ├── wall/                  # BrickWall / Brick / WallView（知识墙预留）
     │   └── (DocDrawer/RepoDrawer/Sidebar/TodoCard/TodoList/LocalModelBanner/Markdown.tsx) # 复用或历史组件
     ├── store/                     # Zustand 全局状态
@@ -477,3 +477,10 @@ flowchart TD
    - 关闭 `code-index` feature 时，需保持 `cargo check -p contexta-core --no-default-features` 通过。
 6. **遵守三层依赖边界**：新增 Rust 功能时，纯基础设施（文件锁/SQLite/LLM 协议）不反向依赖知识领域或桌面宿主；`contexta-core` 不得引入 Tauri 或 GUI 依赖；跨模块业务流程（如 `RepoInit`）放在 `src-tauri/src/jobs/` 编排，不要写进底层 `llm/` 或 `index/`。
 7. **文档同步提醒**：修改 MCP 工具 schema、frontmatter 字段或索引行为时，注意同步 [docs/RELATION_INDEX.md](docs/RELATION_INDEX.md) 与 [docs/DESIGN.md](docs/DESIGN.md)。
+8. **前端优先使用 `@headlessui/react` 预定义组件**：新增或重构交互控件时，优先使用 `@headlessui/react`（v2）及项目封装的基础组件，禁止手写简易下拉、弹窗遮罩、原生 `<select>` 或 `role="switch"` / `role="dialog"`：
+   - 下拉菜单：`Menu`（`MenuButton` / `MenuItems` / `MenuItem` / `MenuSeparator`，如 [ProjectSwitcher.tsx](src/components/ProjectSwitcher.tsx)）
+   - 浮层面板：`Popover`（`PopoverButton` / `PopoverPanel`，如 [TodoBell.tsx](src/components/TodoBell.tsx)）
+   - 模态弹窗：`Dialog`（`DialogBackdrop` / `DialogPanel` / `DialogTitle`，如 [CommandPalette.tsx](src/components/CommandPalette.tsx)、[UpdateModal.tsx](src/components/UpdateModal.tsx)）
+   - 选择器：`AppSelect`（基于 `Listbox`，已配置 `anchor` 浮层定位避免被 `overflow-hidden` 卡片裁剪，见 [AppSelect.tsx](src/components/ui/AppSelect.tsx)）
+   - 开关与单选组：`ToggleSwitch`（基于 `Switch`，见 [ToggleSwitch.tsx](src/components/ui/ToggleSwitch.tsx)）、`RadioGroup` / `Radio`（如 [SettingsPage.tsx](src/pages/SettingsPage.tsx)），以及按需使用的 `Combobox`、`Disclosure`、`Tabs`
+   - **Tauri 拖拽区兼容约定**：非模态的 `Menu` / `Popover` 建议设置 `modal={false}` 并配合 [OutsidePointerDismiss](src/components/ui/OutsidePointerDismiss.tsx)（捕获阶段监听 `pointerdown`），确保点击 `TitleBar` 的 `data-tauri-drag-region` 区域时也能立即关闭浮层。
