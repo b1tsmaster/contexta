@@ -32,7 +32,6 @@ src-tauri/binaries/contexta-mcp-*.exe
 *.sw?
 
 
-codegraph*
-codegraph*/
-codex*
-goose*
+codegraph-main/*
+codex-rs/*
+goose-main/*
