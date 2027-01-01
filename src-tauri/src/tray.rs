@@ -345,56 +345,22 @@ mod mac_tray {
         llm_item: CheckMenuItem<Wry>,
     }
 
-    fn format_mcp_text(running: bool, url: Option<&str>, message: Option<&str>) -> String {
-        if running {
-            let port = url
-                .and_then(|u| u.rsplit(':').next())
-                .and_then(|rest| rest.split('/').next())
-                .unwrap_or("47315");
-            format!("MCP 服务 · 运行中 (:{port})")
-        } else if message.is_some() {
-            "MCP 服务 · 启动失败".to_string()
-        } else {
-            "MCP 服务 · 已停止".to_string()
-        }
-    }
-
-    fn format_llm_text(state: &str, provider: &str) -> String {
-        let title = if provider == "cloud" {
+    fn llm_label(provider: &str) -> &'static str {
+        if provider == "cloud" {
             "云端模型"
         } else {
             "本地模型"
-        };
-        let sub = match state {
-            "ready" => {
-                if provider == "cloud" {
-                    "已启用"
-                } else {
-                    "运行中"
-                }
-            }
-            "starting" => "启动中…",
-            "stopping" => "停止中…",
-            "error" => "异常，已停止",
-            _ => "已停止",
-        };
-        format!("{title} · {sub}")
+        }
     }
 
     fn apply_mcp_state(item: &CheckMenuItem<Wry>, status: &McpServerStatus) {
         let _ = item.set_checked(status.running);
-        let _ = item.set_text(format_mcp_text(
-            status.running,
-            status.url.as_deref(),
-            status.message.as_deref(),
-        ));
     }
 
     fn apply_llm_state(item: &CheckMenuItem<Wry>, state: &str, provider: &str) {
-        let checked = state == "ready";
-        let _ = item.set_checked(checked);
+        let _ = item.set_checked(state == "ready");
         let _ = item.set_enabled(state != "stopping");
-        let _ = item.set_text(format_llm_text(state, provider));
+        let _ = item.set_text(llm_label(provider));
     }
 
     pub fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
@@ -408,7 +374,7 @@ mod mac_tray {
         let mcp_item = CheckMenuItem::with_id(
             app,
             ID_MCP,
-            format_mcp_text(false, None, None),
+            "MCP 服务",
             true,
             false,
             None::<&str>,
@@ -416,7 +382,7 @@ mod mac_tray {
         let llm_item = CheckMenuItem::with_id(
             app,
             ID_LLM,
-            format_llm_text("stopped", initial_provider),
+            llm_label(initial_provider),
             true,
             false,
             None::<&str>,
@@ -442,17 +408,7 @@ mod mac_tray {
         app.listen("mcp://status", move |event| {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(event.payload()) {
                 let running = v.get("running").and_then(|x| x.as_bool()).unwrap_or(false);
-                let url = v.get("url").and_then(|x| x.as_str()).map(str::to_string);
-                let message = v
-                    .get("message")
-                    .and_then(|x| x.as_str())
-                    .map(str::to_string);
                 let _ = mcp_for_ev.set_checked(running);
-                let _ = mcp_for_ev.set_text(format_mcp_text(
-                    running,
-                    url.as_deref(),
-                    message.as_deref(),
-                ));
             }
         });
 
@@ -492,20 +448,13 @@ mod mac_tray {
                     let menu_state = app.try_state::<MacTrayMenu>();
                     let current = state.mcp_http.status().await;
 
+                    if let Some(ref m) = menu_state {
+                        let _ = m.mcp_item.set_enabled(false);
+                    }
                     if current.running {
-                        if let Some(ref m) = menu_state {
-                            let _ = m.mcp_item.set_enabled(false);
-                            let _ = m.mcp_item.set_text("MCP 服务 · 停止中…");
-                        }
                         state.mcp_http.stop().await;
-                    } else {
-                        if let Some(ref m) = menu_state {
-                            let _ = m.mcp_item.set_enabled(false);
-                            let _ = m.mcp_item.set_text("MCP 服务 · 启动中…");
-                        }
-                        if let Err(err) = state.mcp_http.start().await {
-                            tracing::warn!("Tray start MCP failed: {err}");
-                        }
+                    } else if let Err(err) = state.mcp_http.start().await {
+                        tracing::warn!("Tray start MCP failed: {err}");
                     }
 
                     let latest = state.mcp_http.status().await;
@@ -536,13 +485,12 @@ mod mac_tray {
                         if !is_cloud && !assets.ready {
                             if let Some(ref m) = menu_state {
                                 let _ = m.llm_item.set_enabled(false);
-                                let _ = m.llm_item.set_text("本地模型 · 正在下载…");
                             }
                             if let Err(err) = state.downloads.download_missing(&state.home, &app).await {
                                 tracing::warn!("Tray download local assets failed: {err}");
                                 if let Some(ref m) = menu_state {
                                     let _ = m.llm_item.set_enabled(true);
-                                    let _ = m.llm_item.set_text("本地模型 · 下载失败");
+                                    let _ = m.llm_item.set_checked(false);
                                 }
                                 return;
                             }
