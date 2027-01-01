@@ -20,13 +20,13 @@ export function BrickWall({ data, onOpenBrick }: WallRendererProps) {
     <div className="space-y-2.5">
       {data.rows.map((row, idx) => (
         <div key={row.category} className="flex items-start gap-3">
-          <div className="flex h-[44px] w-[96px] shrink-0 items-center justify-end pr-1 text-right text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="flex h-11 w-24 shrink-0 items-center justify-end pr-1 text-right text-xs font-medium text-slate-500 dark:text-slate-400">
             {row.label}
           </div>
           <div
             className={clsx(
               'flex flex-1 flex-wrap gap-2',
-              idx % 2 === 1 && 'pl-[48px]',
+              idx % 2 === 1 && 'pl-12',
             )}
           >
             {row.bricks.map((brick) => (

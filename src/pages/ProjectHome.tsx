@@ -109,7 +109,7 @@ export function ProjectHome() {
               >
                 <span>{r.name}</span>
                 {initializingRepos[r.id] && (
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400">初始化中…</span>
+                  <span className="text-xs text-amber-600 dark:text-amber-400">初始化中…</span>
                 )}
               </button>
             ))}
@@ -174,7 +174,7 @@ export function ProjectHome() {
           onClick={() => setTermMenu(null)}
         >
           <div
-            className="w-105 rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900"
+            className="w-md rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-sm font-semibold">提到「{termMenu.label}」的文档</h3>

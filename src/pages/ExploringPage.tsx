@@ -98,20 +98,20 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
   if (event.kind === 'stage') {
     return (
       <div className="relative flex items-start gap-3 py-1">
-        <div className="relative z-10 mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#CBD5E1] bg-white dark:border-slate-600 dark:bg-slate-800">
+        <div className="relative z-10 mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800">
           <span className="h-2 w-2 rounded-full bg-blue-500" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-bold text-zinc-800 dark:text-slate-100">
+            <span className="text-sm font-bold text-zinc-800 dark:text-slate-100">
               {event.title}
             </span>
-            <span className="font-mono text-[11px] text-zinc-400 dark:text-slate-500">
+            <span className="font-mono text-xs text-zinc-400 dark:text-slate-500">
               {formatTimeShort(event.timestamp)}
             </span>
           </div>
           {event.detail && (
-            <p className="mt-0.5 text-[12px] leading-relaxed text-zinc-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-slate-400">
               {event.detail}
             </p>
           )}
@@ -126,22 +126,22 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
         <div className="relative z-10 mt-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
           <SparklesIcon className="h-3.5 w-3.5" strokeWidth={2} />
         </div>
-        <div className="min-w-0 flex-1 rounded-[10px] border border-indigo-200/80 bg-indigo-50/60 px-3.5 py-2.5 dark:border-indigo-900/70 dark:bg-indigo-950/30">
+        <div className="min-w-0 flex-1 rounded-xl border border-indigo-200/80 bg-indigo-50/60 px-3.5 py-2.5 dark:border-indigo-900/70 dark:bg-indigo-950/30">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10.5px] font-bold text-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-200">
+              <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-200">
                 {tr.exploringThoughtTag}
               </span>
-              <span className="text-[12.5px] font-bold text-zinc-800 dark:text-slate-100">
+              <span className="text-xs font-bold text-zinc-800 dark:text-slate-100">
                 {event.title}
               </span>
             </div>
-            <span className="font-mono text-[11px] text-zinc-400 dark:text-slate-500">
+            <span className="font-mono text-xs text-zinc-400 dark:text-slate-500">
               {formatTimeShort(event.timestamp)}
             </span>
           </div>
           {event.detail && (
-            <pre className="mt-2 whitespace-pre-wrap wrap-break-word font-sans text-[12.5px] leading-relaxed text-zinc-700 dark:text-slate-200">
+            <pre className="mt-2 whitespace-pre-wrap wrap-break-word font-sans text-xs leading-relaxed text-zinc-700 dark:text-slate-200">
               {event.detail}
             </pre>
           )}
@@ -157,27 +157,27 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
         <div className="relative z-10 mt-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300">
           <ToolIcon toolName={event.toolName} />
         </div>
-        <div className="min-w-0 flex-1 rounded-[10px] border border-[#E2E6EC] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-slate-700 dark:bg-slate-900">
+        <div className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs dark:border-slate-700 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-bold text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+              <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-xs font-bold text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
                 {tr.exploringToolCallTag}
               </span>
               {event.toolName && (
-                <code className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 dark:bg-slate-800 dark:text-slate-200">
+                <code className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-200">
                   {event.toolName}
                 </code>
               )}
-              <span className="truncate text-[12.5px] font-medium text-zinc-700 dark:text-slate-200">
+              <span className="truncate text-xs font-medium text-zinc-700 dark:text-slate-200">
                 {event.title}
               </span>
             </div>
-            <span className="font-mono text-[11px] text-zinc-400 dark:text-slate-500">
+            <span className="font-mono text-xs text-zinc-400 dark:text-slate-500">
               {formatTimeShort(event.timestamp)}
             </span>
           </div>
           {formatted && (
-            <pre className="mt-1.5 overflow-x-auto rounded-md bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-[11px] leading-snug text-zinc-600 dark:bg-slate-800/80 dark:text-slate-300">
+            <pre className="mt-1.5 overflow-x-auto rounded-md bg-slate-50 px-2.5 py-1.5 font-mono text-xs leading-snug text-zinc-600 dark:bg-slate-800/80 dark:text-slate-300">
               {formatted}
             </pre>
           )}
@@ -196,7 +196,7 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
         <div className="relative z-10 mt-2 flex h-5 w-5 shrink-0 items-center justify-center">
           <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
         </div>
-        <div className="min-w-0 flex-1 rounded-[9px] border border-[#E8ECF1] bg-[#F8F9FB] px-3 py-2 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/60">
           <button
             type="button"
             onClick={() => isLongResult && setExpanded((v) => !v)}
@@ -211,21 +211,21 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
                   ? <ChevronDownIcon className="h-3 w-3 shrink-0 text-zinc-400" />
                   : <ChevronRightIcon className="h-3 w-3 shrink-0 text-zinc-400" />
               )}
-              <span className="shrink-0 text-[10.5px] font-medium text-zinc-500 dark:text-slate-400">
+              <span className="shrink-0 text-xs font-medium text-zinc-500 dark:text-slate-400">
                 {tr.exploringToolResultTag}
               </span>
-              <span className="truncate text-[12px] font-medium text-zinc-700 dark:text-slate-300">
+              <span className="truncate text-xs font-medium text-zinc-700 dark:text-slate-300">
                 {event.title}
               </span>
             </div>
             {isLongResult && (
-              <span className="shrink-0 text-[11px] text-blue-600 dark:text-blue-400">
+              <span className="shrink-0 text-xs text-blue-600 dark:text-blue-400">
                 {expanded ? tr.exploringCollapse : tr.exploringExpand}
               </span>
             )}
           </button>
           {event.detail && (
-            <pre className="mt-1.5 whitespace-pre-wrap wrap-break-word font-mono text-[11px] leading-relaxed text-zinc-600 dark:text-slate-400">
+            <pre className="mt-1.5 whitespace-pre-wrap wrap-break-word font-mono text-xs leading-relaxed text-zinc-600 dark:text-slate-400">
               {previewText}
             </pre>
           )}
@@ -240,17 +240,17 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
         <div className="relative z-10 mt-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-300">
           <ListBulletIcon className="h-3.5 w-3.5" strokeWidth={2} />
         </div>
-        <div className="min-w-0 flex-1 rounded-[10px] border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 dark:border-sky-900/70 dark:bg-sky-950/30">
+        <div className="min-w-0 flex-1 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 dark:border-sky-900/70 dark:bg-sky-950/30">
           <div className="flex items-center gap-2">
-            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10.5px] font-bold text-sky-700 dark:bg-sky-900/70 dark:text-sky-200">
+            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-bold text-sky-700 dark:bg-sky-900/70 dark:text-sky-200">
               {tr.exploringPlanTag}
             </span>
-            <span className="text-[12.5px] font-bold text-zinc-800 dark:text-slate-100">
+            <span className="text-xs font-bold text-zinc-800 dark:text-slate-100">
               {event.title}
             </span>
           </div>
           {event.detail && (
-            <pre className="mt-1.5 whitespace-pre-wrap font-sans text-[12px] leading-relaxed text-zinc-700 dark:text-slate-200">
+            <pre className="mt-1.5 whitespace-pre-wrap font-sans text-xs leading-relaxed text-zinc-700 dark:text-slate-200">
               {event.detail}
             </pre>
           )}
@@ -265,12 +265,12 @@ function ExploreEventCard({ event, lang }: EventCardProps) {
         <div className="relative z-10 mt-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-300">
           <ExclamationTriangleIcon className="h-3.5 w-3.5" strokeWidth={2} />
         </div>
-        <div className="min-w-0 flex-1 rounded-[10px] border border-red-200 bg-red-50/70 px-3.5 py-2.5 dark:border-red-900/70 dark:bg-red-950/30">
-          <div className="text-[12.5px] font-bold text-red-700 dark:text-red-300">
+        <div className="min-w-0 flex-1 rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 dark:border-red-900/70 dark:bg-red-950/30">
+          <div className="text-xs font-bold text-red-700 dark:text-red-300">
             {event.title}
           </div>
           {event.detail && (
-            <pre className="mt-1 whitespace-pre-wrap wrap-break-word font-mono text-[11px] text-red-600/90 dark:text-red-300/90">
+            <pre className="mt-1 whitespace-pre-wrap wrap-break-word font-mono text-xs text-red-600/90 dark:text-red-300/90">
               {event.detail}
             </pre>
           )}
@@ -380,14 +380,14 @@ export function ExploringPage() {
           <div className="flex min-w-0 items-center gap-2.5">
             <BackButton label={tr.backHome} onClick={() => navigate('/')} />
 
-            <span className="h-4.5 w-px shrink-0 bg-[#E4E7EC] dark:bg-slate-700" />
+            <span className="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />
 
-            <span className="shrink-0 text-[14.5px] font-bold text-zinc-900 dark:text-slate-100">
+            <span className="shrink-0 text-sm font-bold text-zinc-900 dark:text-slate-100">
               {displayName || tr.exploringTitle}
             </span>
 
             {sourceKindLabel && (
-              <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+              <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
                 {sourceKindLabel}
               </span>
             )}
@@ -395,7 +395,7 @@ export function ExploringPage() {
             {activeSession && (
               <span
                 className={clsx(
-                  'flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                  'flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
                   activeSession.status === 'running'
                     ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
                     : activeSession.status === 'done'
@@ -424,9 +424,9 @@ export function ExploringPage() {
         }
         right={
           activeSession && (
-            <div className="flex items-center gap-2 font-mono text-[12px] text-zinc-500 dark:text-slate-400">
+            <div className="flex items-center gap-2 font-mono text-xs text-zinc-500 dark:text-slate-400">
               {activeSession.step && activeSession.maxSteps && (
-                <span className="rounded-md border border-[#E4E7EC] bg-white px-2 py-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+                <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">
                   {tr.exploringStepCounter
                     .replace('{step}', String(activeSession.step))
                     .replace('{max}', String(activeSession.maxSteps))}
@@ -441,7 +441,7 @@ export function ExploringPage() {
       />
 
       {order.length > 1 && (
-        <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-[#E4E7EC] bg-white/60 px-7 py-2 dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-slate-200 bg-white/60 px-7 py-2 dark:border-slate-800 dark:bg-slate-900/40">
           {order.map((rid) => {
             const s = sessions[rid];
             if (!s) return null;
@@ -452,10 +452,10 @@ export function ExploringPage() {
                 type="button"
                 onClick={() => setParams({ repoId: rid })}
                 className={clsx(
-                  'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors',
+                  'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   selected
                     ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
-                    : 'border-[#E4E7EC] bg-white text-zinc-600 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                    : 'border-slate-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
                 )}
               >
                 <span
@@ -477,12 +477,12 @@ export function ExploringPage() {
 
       {!activeSession ? (
         <main className="flex flex-1 items-center justify-center px-7">
-          <div className="flex max-w-md flex-col items-center gap-2 rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F3F5F8]/70 px-8 py-12 text-center dark:border-slate-700 dark:bg-slate-900/40">
+          <div className="flex max-w-md flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-100/70 px-8 py-12 text-center dark:border-slate-700 dark:bg-slate-900/40">
             <SparklesIcon className="h-7 w-7 text-zinc-400 dark:text-slate-500" strokeWidth={1.6} />
-            <div className="text-[14.5px] font-bold text-zinc-700 dark:text-slate-200">
+            <div className="text-sm font-bold text-zinc-700 dark:text-slate-200">
               {tr.exploringEmptyTitle}
             </div>
-            <div className="text-[12.5px] leading-relaxed text-zinc-500 dark:text-slate-400">
+            <div className="text-xs leading-relaxed text-zinc-500 dark:text-slate-400">
               {tr.exploringEmptySub}
             </div>
           </div>
@@ -490,8 +490,8 @@ export function ExploringPage() {
       ) : (
         <>
           {/* Pipeline Stage Stepper */}
-          <div className="shrink-0 border-b border-[#E8ECF1] bg-white/80 px-7 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mx-auto flex max-w-220 items-center justify-between gap-2">
+          <div className="shrink-0 border-b border-slate-200 bg-white/80 px-7 py-3 dark:border-slate-800 dark:bg-slate-900/50">
+            <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
               {PIPELINE_STAGES.map((stage, idx) => {
                 const completed =
                   activeSession.status === 'done' || idx < currentStageIdx;
@@ -502,7 +502,7 @@ export function ExploringPage() {
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span
                         className={clsx(
-                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors',
+                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors',
                           completed
                             ? 'bg-emerald-500 text-white'
                             : active
@@ -514,7 +514,7 @@ export function ExploringPage() {
                       </span>
                       <span
                         className={clsx(
-                          'truncate text-[12px] font-medium',
+                          'truncate text-xs font-medium',
                           active
                             ? 'font-bold text-blue-700 dark:text-blue-300'
                             : completed
@@ -531,7 +531,7 @@ export function ExploringPage() {
                           'h-px flex-1',
                           idx < currentStageIdx
                             ? 'bg-emerald-400 dark:bg-emerald-700'
-                            : 'bg-[#E2E6EC] dark:bg-slate-700',
+                            : 'bg-slate-200 dark:bg-slate-700',
                         )}
                       />
                     )}
@@ -548,11 +548,11 @@ export function ExploringPage() {
               onScroll={handleScroll}
               className="h-full overflow-y-auto px-7 py-6"
             >
-              <div className="relative mx-auto max-w-220 space-y-3.5 pb-10">
+              <div className="relative mx-auto max-w-4xl space-y-3.5 pb-10">
                 {/* Vertical connector line */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-12 left-2.25 top-3 w-px bg-[#E2E6EC] dark:bg-slate-800"
+                  className="pointer-events-none absolute bottom-12 left-2.5 top-3 w-px bg-slate-200 dark:bg-slate-800"
                 />
 
                 {activeSession.events.map((ev, i) => (
@@ -568,7 +568,7 @@ export function ExploringPage() {
                     <div className="relative z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-950">
                       <span className="h-2 w-2 animate-ping rounded-full bg-blue-500" />
                     </div>
-                    <span className="text-[12.5px] text-zinc-500 dark:text-slate-400">
+                    <span className="text-xs text-zinc-500 dark:text-slate-400">
                       {tr.exploringRunning}…
                     </span>
                   </div>
@@ -576,11 +576,11 @@ export function ExploringPage() {
 
                 {activeSession.status === 'done' && (
                   <div className="relative mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/30">
-                    <div className="flex items-center gap-2 text-[13.5px] font-bold text-emerald-800 dark:text-emerald-200">
-                      <CheckCircleIcon className="h-4.5 w-4.5 shrink-0" strokeWidth={2} />
+                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-800 dark:text-emerald-200">
+                      <CheckCircleIcon className="h-4 w-4 shrink-0" strokeWidth={2} />
                       <span>{tr.exploringGeneratedDocs}</span>
                     </div>
-                    <div className="mt-1 text-[12px] text-emerald-700/80 dark:text-emerald-300/80">
+                    <div className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-300/80">
                       {tr.exploringViewDraftsHint}
                     </div>
                     {activeSession.writtenUris.length > 0 && (
@@ -590,7 +590,7 @@ export function ExploringPage() {
                             key={uri}
                             type="button"
                             onClick={() => navigate(`/doc?uri=${encodeURIComponent(uri)}`)}
-                            className="flex items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-white px-2.5 py-1.5 font-mono text-[11.5px] font-medium text-emerald-800 shadow-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
+                            className="flex items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-white px-2.5 py-1.5 font-mono text-xs font-medium text-emerald-800 shadow-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
                           >
                             <DocumentTextIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
                             <span>{getRelativeDocPath(uri)}</span>
@@ -607,7 +607,7 @@ export function ExploringPage() {
               <button
                 type="button"
                 onClick={jumpToBottom}
-                className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-zinc-700 shadow-md transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 shadow-md transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
               >
                 <ArrowDownIcon className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>

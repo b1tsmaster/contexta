@@ -145,7 +145,7 @@ export function DocPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-zinc-900 dark:bg-[#161920] dark:text-slate-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-zinc-900 dark:bg-slate-950 dark:text-slate-100">
       <TitleBar
         borderBottom={false}
         left={
@@ -158,7 +158,7 @@ export function DocPage() {
       />
 
       <main className="flex-1 overflow-y-auto px-10 pb-20 pt-6">
-        <div className="mx-auto w-full max-w-185">
+        <div className="mx-auto w-full max-w-3xl">
           {error ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               {error}
@@ -167,7 +167,7 @@ export function DocPage() {
             <>
               {doc && (
                 <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-                  <span className="rounded-[5px] bg-[#F1F3F6] px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-slate-800 dark:text-slate-300">
                     {doc.meta.kind}
                   </span>
                   {doc.meta.author && (
@@ -196,7 +196,7 @@ export function DocPage() {
               />
 
               {doc && doc.meta.related && doc.meta.related.length > 0 && (
-                <footer className="mt-10 border-t border-[#EEF0F4] pt-5 dark:border-slate-800">
+                <footer className="mt-10 border-t border-slate-100 pt-5 dark:border-slate-800">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-slate-400">{tr.relatedDocs}</span>
                     {doc.meta.related.map((rel) => {
@@ -211,8 +211,8 @@ export function DocPage() {
                           className={clsx(
                             'rounded-full px-2.5 py-1 text-xs transition-colors',
                             isFoundation
-                              ? 'border border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                              : 'bg-[#F4F6F9] text-zinc-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                              ? 'border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                              : 'bg-slate-100 text-zinc-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
                           )}
                         >
                           {isFoundation ? `${tr.foundation} · ${shortName}` : shortName}

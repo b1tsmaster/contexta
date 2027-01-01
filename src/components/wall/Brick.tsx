@@ -8,7 +8,7 @@ interface BrickProps {
 
 export function Brick({ brick, onClick }: BrickProps) {
   const widthClass =
-    brick.weight === 3 ? 'w-[240px]' : brick.weight === 2 ? 'w-[180px]' : 'w-[120px]';
+    brick.weight === 3 ? 'w-60' : brick.weight === 2 ? 'w-44' : 'w-32';
 
   const isDoc = brick.type === 'doc';
 
@@ -39,7 +39,7 @@ export function Brick({ brick, onClick }: BrickProps) {
       onClick={() => onClick(brick)}
       title={tooltip}
       className={clsx(
-        'relative flex h-[44px] items-center justify-center rounded-[4px] border px-3 text-xs font-medium transition-transform hover:-translate-y-0.5 hover:shadow-sm cursor-pointer',
+        'relative flex h-11 items-center justify-center rounded-sm border px-3 text-xs font-medium transition-transform hover:-translate-y-0.5 hover:shadow-sm cursor-pointer',
         widthClass,
         colorClass,
         brick.status === 'draft' && 'border-dashed',

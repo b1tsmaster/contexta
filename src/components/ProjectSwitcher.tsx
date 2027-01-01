@@ -65,13 +65,13 @@ export function ProjectSwitcher() {
             className={clsx(
               'flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm font-bold text-zinc-900 transition-colors focus:outline-none dark:text-slate-100',
               open
-                ? 'border-[#E4E7EC] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-700 dark:bg-slate-800'
-                : 'border-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08]',
+                ? 'border-slate-200 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-800'
+                : 'border-transparent hover:bg-black/5 dark:hover:bg-white/8',
             )}
           >
             {isFoundation ? (
               <Square3Stack3DIcon
-                className="h-4 w-4 shrink-0 text-[#D97706]"
+                className="h-4 w-4 shrink-0 text-amber-600"
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
@@ -96,7 +96,7 @@ export function ProjectSwitcher() {
             ref={itemsRef}
             modal={false}
             transition
-            className="absolute left-0 top-[calc(100%+8px)] z-40 w-[280px] origin-top-left rounded-[12px] border border-[#E4E7EC] bg-white p-2 shadow-[0_12px_28px_rgba(15,23,42,0.10),0_2px_6px_rgba(15,23,42,0.04)] transition duration-100 ease-out focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:border-slate-700 dark:bg-slate-900"
+            className="absolute left-0 top-full mt-2 z-40 w-72 origin-top-left rounded-xl border border-slate-200 bg-white p-2 shadow-xl transition duration-100 ease-out focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:border-slate-700 dark:bg-slate-900"
           >
             {/* Foundation peer item */}
             <MenuItem>
@@ -106,23 +106,23 @@ export function ProjectSwitcher() {
                 className={clsx(
                   'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors',
                   isFoundation
-                    ? 'bg-[#FFFBEB] data-focus:bg-[#FEF3C7]/70 dark:bg-amber-950/40 dark:data-focus:bg-amber-950/60'
+                    ? 'bg-amber-50 data-focus:bg-amber-100/70 dark:bg-amber-950/40 dark:data-focus:bg-amber-950/60'
                     : 'hover:bg-slate-50 data-focus:bg-slate-50 dark:hover:bg-slate-800 dark:data-focus:bg-slate-800',
                 )}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[#FEF3C7] dark:bg-amber-900/50">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/50">
                     <Square3Stack3DIcon
-                      className="h-4 w-4 text-[#D97706]"
+                      className="h-4 w-4 text-amber-600"
                       strokeWidth={1.8}
                       aria-hidden="true"
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[13px] font-bold leading-tight text-zinc-900 dark:text-slate-100">
+                    <div className="text-sm font-bold leading-tight text-zinc-900 dark:text-slate-100">
                       {tr.foundation}
                     </div>
-                    <div className="mt-0.5 truncate text-[11px] leading-tight text-[#8B929E] dark:text-slate-400">
+                    <div className="mt-0.5 truncate text-xs leading-tight text-slate-400 dark:text-slate-400">
                       {tr.foundationSub}
                     </div>
                   </div>
@@ -134,7 +134,7 @@ export function ProjectSwitcher() {
             </MenuItem>
 
             {projects.length > 0 && (
-              <MenuSeparator className="my-1.5 h-px bg-[#ECEEF2] dark:bg-slate-800" />
+              <MenuSeparator className="my-1.5 h-px bg-slate-200 dark:bg-slate-800" />
             )}
 
             {/* Regular projects */}
@@ -147,7 +147,7 @@ export function ProjectSwitcher() {
                       type="button"
                       onClick={() => setActiveProject(p.slug)}
                       className={clsx(
-                        'flex w-full items-center justify-between rounded-lg px-3.5 py-2 text-left text-[13px] transition-colors',
+                        'flex w-full items-center justify-between rounded-lg px-3.5 py-2 text-left text-sm transition-colors',
                         selected
                           ? 'bg-blue-50 font-semibold text-blue-700 data-focus:bg-blue-100/70 dark:bg-blue-950/50 dark:text-blue-300 dark:data-focus:bg-blue-950/70'
                           : 'text-zinc-900 hover:bg-slate-50 data-focus:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800 dark:data-focus:bg-slate-800',
@@ -164,7 +164,7 @@ export function ProjectSwitcher() {
                       </div>
                       <div className="ml-2 flex shrink-0 items-center gap-2">
                         {p.pendingTodos > 0 && (
-                          <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[#B45309] dark:bg-amber-900/60 dark:text-amber-200">
+                          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-bold leading-none text-amber-700 dark:bg-amber-900/60 dark:text-amber-200">
                             {p.pendingTodos}
                           </span>
                         )}
@@ -178,7 +178,7 @@ export function ProjectSwitcher() {
               })}
             </div>
 
-            <MenuSeparator className="my-1.5 h-px bg-[#ECEEF2] dark:bg-slate-800" />
+            <MenuSeparator className="my-1.5 h-px bg-slate-200 dark:bg-slate-800" />
 
             {/* New project inline action */}
             {creating ? (
@@ -220,7 +220,7 @@ export function ProjectSwitcher() {
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2 text-left text-[13px] text-zinc-600 transition-colors hover:bg-slate-50 hover:text-zinc-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2 text-left text-sm text-zinc-600 transition-colors hover:bg-slate-50 hover:text-zinc-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <PlusIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{tr.newProject}</span>

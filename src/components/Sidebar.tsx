@@ -51,7 +51,7 @@ export function Sidebar() {
     );
 
   return (
-    <aside className="flex h-screen w-55 shrink-0 flex-col border-r border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900">
+    <aside className="flex h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-2 px-4 py-4">
         <img
           src="/logo.svg"
@@ -69,14 +69,14 @@ export function Sidebar() {
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="flex items-center justify-between px-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
             <span>项目</span>
           </div>
           {projects.map((p) => (
             <NavLink key={p.slug} to={`/project/${p.slug}`} className={linkClass}>
               <span className="truncate">{p.name}</span>
               {p.pendingTodos > 0 && (
-                <span className="ml-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                <span className="ml-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold leading-none text-white">
                   {p.pendingTodos}
                 </span>
               )}

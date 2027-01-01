@@ -13,9 +13,9 @@ function StatusDot({ color, pulse }: { color: LightColor; pulse?: boolean }) {
     <span
       className={clsx(
         'inline-block h-2.5 w-2.5 shrink-0 rounded-full',
-        color === 'green' && 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.18)]',
-        color === 'yellow' && 'bg-amber-400 shadow-[0_0_0_3px_rgba(245,158,11,0.2)]',
-        color === 'red' && 'bg-red-500 shadow-[0_0_0_3px_rgba(239,68,68,0.18)]',
+        color === 'green' && 'bg-emerald-500 ring-3 ring-emerald-500/20',
+        color === 'yellow' && 'bg-amber-400 ring-3 ring-amber-400/20',
+        color === 'red' && 'bg-red-500 ring-3 ring-red-500/20',
         pulse && 'animate-pulse',
       )}
     />
@@ -33,7 +33,7 @@ function ToggleSwitch({
     <span
       aria-hidden="true"
       className={clsx(
-        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150',
+        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150',
         busy
           ? 'bg-amber-400'
           : on
@@ -43,8 +43,8 @@ function ToggleSwitch({
     >
       <span
         className={clsx(
-          'inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-150',
-          on || busy ? 'translate-x-4.5' : 'translate-x-0.75',
+          'inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150',
+          on || busy ? 'translate-x-4' : 'translate-x-0',
         )}
       />
     </span>
@@ -176,8 +176,8 @@ export function TrayMenu() {
           <div className="flex min-w-0 items-center gap-2.5">
             <StatusDot color={mcpColor} pulse={Boolean(mcpAction)} />
             <div className="min-w-0">
-              <div className="text-[13px] font-medium leading-tight">MCP 服务</div>
-              <div className="mt-0.5 truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+              <div className="text-sm font-medium leading-tight">MCP 服务</div>
+              <div className="mt-0.5 truncate text-xs leading-tight text-slate-500 dark:text-slate-400">
                 {mcpSub}
               </div>
             </div>
@@ -195,10 +195,10 @@ export function TrayMenu() {
           <div className="flex min-w-0 items-center gap-2.5">
             <StatusDot color={llmColor} pulse={llmBusy} />
             <div className="min-w-0">
-              <div className="text-[13px] font-medium leading-tight">
+              <div className="text-sm font-medium leading-tight">
                 {isCloudLlm ? '云端模型' : '本地模型'}
               </div>
-              <div className="mt-0.5 truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 truncate text-xs leading-tight text-slate-500 dark:text-slate-400">
                 {llmSub}
               </div>
             </div>
@@ -212,7 +212,7 @@ export function TrayMenu() {
       <button
         type="button"
         onClick={() => void api.showMainWindow()}
-        className="w-full rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800/80"
+        className="w-full rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-slate-100 dark:hover:bg-slate-800/80"
       >
         显示主窗口
       </button>
@@ -222,7 +222,7 @@ export function TrayMenu() {
       <button
         type="button"
         onClick={() => void api.exitApp()}
-        className="w-full rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
+        className="w-full rounded-lg px-2.5 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
       >
         退出
       </button>

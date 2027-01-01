@@ -187,7 +187,7 @@ export function FoundationSplitView({
       detailRoute: '/scope?kind=foundation&group=skills',
       dotClass: 'bg-amber-500',
       baseTone:
-        'border-[#FDE68A] bg-[#FFFBEB]/65 dark:border-amber-900/60 dark:bg-amber-950/20',
+        'border-amber-200 bg-amber-50/65 dark:border-amber-900/60 dark:bg-amber-950/20',
       activeTone:
         'border-amber-400 bg-amber-50/90 ring-2 ring-amber-400/40 dark:border-amber-500 dark:bg-amber-950/45',
       overlayTone:
@@ -203,7 +203,7 @@ export function FoundationSplitView({
       detailRoute: '/scope?kind=foundation&group=knowledge',
       dotClass: 'bg-blue-500',
       baseTone:
-        'border-[#E2E6EC] bg-[#F8F9FB]/85 dark:border-slate-800 dark:bg-slate-900/70',
+        'border-slate-200 bg-slate-50/85 dark:border-slate-800 dark:bg-slate-900/70',
       activeTone:
         'border-blue-400 bg-blue-50/90 ring-2 ring-blue-400/40 dark:border-blue-500 dark:bg-blue-950/45',
       overlayTone:
@@ -235,7 +235,7 @@ export function FoundationSplitView({
                 setHoverSection(null);
               }}
               className={clsx(
-                'relative flex h-full min-w-0 flex-col overflow-hidden rounded-[12px] border p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-all dark:shadow-none',
+                'relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border p-4 shadow-xs transition-all dark:shadow-none',
                 isOver ? panel.activeTone : panel.baseTone,
               )}
             >
@@ -250,7 +250,7 @@ export function FoundationSplitView({
                     className={clsx('h-2 w-2 shrink-0 rounded-full', panel.dotClass)}
                     aria-hidden="true"
                   />
-                  <span className="truncate text-[15px] font-bold text-zinc-900 transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
+                  <span className="truncate text-base font-bold text-zinc-900 transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
                     {panel.title}
                   </span>
                   <ChevronRightIcon
@@ -260,30 +260,30 @@ export function FoundationSplitView({
                   />
                 </div>
 
-                <span className="shrink-0 rounded-full border border-[#E4E7EC] bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-zinc-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                   {docs.length} {tr.docCountUnit}
                 </span>
               </button>
 
               {/* Body */}
               {docs.length === 0 ? (
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 rounded-[10px] border border-dashed border-slate-300/80 bg-white/45 px-6 text-center dark:border-slate-700 dark:bg-slate-900/35">
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-slate-300/80 bg-white/45 px-6 text-center dark:border-slate-700 dark:bg-slate-900/35">
                   <ArrowDownTrayIcon
                     className="h-6 w-6 text-slate-400 dark:text-slate-500"
                     strokeWidth={1.6}
                     aria-hidden="true"
                   />
-                  <p className="text-[13px] font-medium text-zinc-600 dark:text-slate-300">
+                  <p className="text-sm font-medium text-zinc-600 dark:text-slate-300">
                     {panel.emptyHint}
                   </p>
-                  <p className="text-[11.5px] text-zinc-400 dark:text-slate-500">
+                  <p className="text-xs text-zinc-400 dark:text-slate-500">
                     {panel.hint}
                   </p>
                 </div>
               ) : (
                 <>
                   <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2.5">
+                    <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-3 2xl:grid-cols-4">
                       {docs.map((doc) => {
                         const rel = getRelativeDocPath(doc.uri);
                         const isDraft = doc.status === 'draft';
@@ -297,10 +297,10 @@ export function FoundationSplitView({
                             }
                             title={doc.summary || rel}
                             className={clsx(
-                              'flex min-h-[68px] min-w-0 flex-col justify-between rounded-[9px] border bg-white px-3 py-2.5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/40 dark:bg-slate-800/90 dark:hover:border-blue-700 dark:hover:bg-slate-800',
+                              'flex min-h-16 min-w-0 flex-col justify-between rounded-lg border bg-white px-3 py-2.5 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/40 dark:bg-slate-800/90 dark:hover:border-blue-700 dark:hover:bg-slate-800',
                               isDraft
                                 ? 'border-dashed border-amber-300 dark:border-amber-700/80'
-                                : 'border-[#E4E7EC] dark:border-slate-700',
+                                : 'border-slate-200 dark:border-slate-700',
                             )}
                           >
                             <div className="flex w-full items-center gap-1.5">
@@ -311,11 +311,11 @@ export function FoundationSplitView({
                                 )}
                                 aria-hidden="true"
                               />
-                              <span className="truncate text-[13px] font-bold text-zinc-800 dark:text-slate-100">
+                              <span className="truncate text-sm font-bold text-zinc-800 dark:text-slate-100">
                                 {doc.title}
                               </span>
                             </div>
-                            <div className="w-full truncate font-mono text-[11px] text-zinc-400 dark:text-slate-500">
+                            <div className="w-full truncate font-mono text-xs text-zinc-400 dark:text-slate-500">
                               {rel}
                             </div>
                           </button>
@@ -325,7 +325,7 @@ export function FoundationSplitView({
                   </div>
 
                   {/* Subtle bottom drop hint */}
-                  <div className="mt-3 flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-dashed border-slate-300/70 bg-white/50 px-3 py-1.5 text-[11.5px] text-zinc-400 dark:border-slate-700/80 dark:bg-slate-900/35 dark:text-slate-500">
+                  <div className="mt-3 flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300/70 bg-white/50 px-3 py-1.5 text-xs text-zinc-400 dark:border-slate-700/80 dark:bg-slate-900/35 dark:text-slate-500">
                     <ArrowDownTrayIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                     <span className="truncate">
                       {isImporting ? '正在导入…' : panel.hint}
@@ -338,12 +338,12 @@ export function FoundationSplitView({
               {isOver && (
                 <div
                   className={clsx(
-                    'pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-[10px] border-2 border-dashed backdrop-blur-[2px]',
+                    'pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed backdrop-blur-xs',
                     panel.overlayTone,
                   )}
                 >
                   <ArrowDownTrayIcon className="h-8 w-8" strokeWidth={1.8} aria-hidden="true" />
-                  <span className="text-[14px] font-bold">
+                  <span className="text-sm font-bold">
                     {tr.dropReleaseHint.replace('{name}', panel.title)}
                   </span>
                 </div>
@@ -357,7 +357,7 @@ export function FoundationSplitView({
       {toast && (
         <div
           className={clsx(
-            'pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-[12.5px] font-medium shadow-lg backdrop-blur-sm',
+            'pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-xs font-medium shadow-lg backdrop-blur-sm',
             toast.tone === 'success'
               ? 'border-emerald-200 bg-white/95 text-emerald-700 dark:border-emerald-800 dark:bg-slate-900/95 dark:text-emerald-300'
               : 'border-red-200 bg-white/95 text-red-700 dark:border-red-800 dark:bg-slate-900/95 dark:text-red-300',

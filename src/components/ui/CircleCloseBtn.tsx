@@ -22,7 +22,7 @@ export function CircleCloseBtn({
       title={title}
       aria-label={title}
       className={clsx(
-        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-zinc-700 shadow-[0_2px_8px_rgba(0,0,0,0.07)] transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
+        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-zinc-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
         className,
       )}
     >

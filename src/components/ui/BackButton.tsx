@@ -16,7 +16,7 @@ export function BackButton({ label, onClick, title, className }: BackButtonProps
       title={title ?? label}
       aria-label={title ?? label}
       className={clsx(
-        'flex shrink-0 items-center gap-2 rounded-lg border border-transparent px-2.5 py-1.5 text-sm font-bold text-zinc-900 transition-colors hover:bg-black/[0.05] active:bg-black/[0.08] focus:outline-none dark:text-slate-100 dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12]',
+        'flex shrink-0 items-center gap-2 rounded-lg border border-transparent px-2.5 py-1.5 text-sm font-bold text-zinc-900 transition-colors hover:bg-black/5 active:bg-black/8 focus:outline-none dark:text-slate-100 dark:hover:bg-white/8 dark:active:bg-white/12',
         className,
       )}
     >

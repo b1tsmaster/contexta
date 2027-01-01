@@ -66,9 +66,9 @@ export function TitleBar({
     <header
       data-tauri-drag-region
       className={clsx(
-        'relative flex h-[52px] shrink-0 select-none items-center justify-between',
-        isMac ? 'pl-[88px]' : 'pl-4',
-        borderBottom && 'border-b border-[#EAEDF2] dark:border-slate-800',
+        'relative flex h-13 shrink-0 select-none items-center justify-between',
+        isMac ? 'pl-22' : 'pl-4',
+        borderBottom && 'border-b border-slate-200 dark:border-slate-800',
         className,
       )}
     >
@@ -82,13 +82,13 @@ export function TitleBar({
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="pointer-events-auto flex h-[32px] w-[220px] items-center justify-between gap-2 rounded-[8px] border border-[#E2E6EC] bg-white/80 px-2.5 text-[12.5px] text-zinc-500 transition-colors hover:border-slate-300 hover:bg-white hover:text-zinc-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 md:w-[260px]"
+          className="pointer-events-auto flex h-8 w-56 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white/80 px-2.5 text-xs text-zinc-500 transition-colors hover:border-slate-300 hover:bg-white hover:text-zinc-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 md:w-64"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <MagnifyingGlassIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span className="truncate">{tr.searchButtonLabel}</span>
           </span>
-          <kbd className="shrink-0 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none text-slate-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300">
+          <kbd className="shrink-0 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-sans text-xs font-semibold leading-none text-slate-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300">
             {isMac ? '⌘K' : 'Ctrl+K'}
           </kbd>
         </button>
@@ -109,7 +109,7 @@ export function TitleBar({
               onClick={handleMinimize}
               aria-label="最小化"
               title="最小化"
-              className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              className="flex h-full w-12 items-center justify-center text-zinc-600 transition-colors hover:bg-black/6 hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
             >
               <MinusIcon className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
             </button>
@@ -119,7 +119,7 @@ export function TitleBar({
               onClick={handleToggleMaximize}
               aria-label={maximized ? '向下还原' : '最大化'}
               title={maximized ? '向下还原' : '最大化'}
-              className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-black/[0.06] hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              className="flex h-full w-12 items-center justify-center text-zinc-600 transition-colors hover:bg-black/6 hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
             >
               {maximized ? (
                 <Square2StackIcon className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
@@ -133,7 +133,7 @@ export function TitleBar({
               onClick={handleClose}
               aria-label="关闭"
               title="关闭"
-              className="flex h-full w-[46px] items-center justify-center text-zinc-600 transition-colors hover:bg-[#E81123] hover:text-white dark:text-slate-300 dark:hover:bg-[#E81123] dark:hover:text-white"
+              className="flex h-full w-12 items-center justify-center text-zinc-600 transition-colors hover:bg-red-600 hover:text-white dark:text-slate-300 dark:hover:bg-red-600 dark:hover:text-white"
             >
               <XMarkIcon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             </button>

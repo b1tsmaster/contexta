@@ -400,16 +400,16 @@ export function SettingsPage() {
 
       <main className="flex-1 overflow-y-auto px-10 pb-6 pt-5">
         {cfg && (
-          <div className="mx-auto w-full max-w-[740px] space-y-4">
+          <div className="mx-auto w-full max-w-3xl space-y-4">
             {/* Group 1: Appearance & Language */}
             <section className="space-y-1.5">
-              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+              <div className="px-1 text-xs font-bold text-slate-400 dark:text-slate-400">
                 {tr.groupAppearance}
               </div>
-              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
                 {/* Theme & window color */}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <span className="text-[13px] font-medium">{tr.windowColorTheme}</span>
+                  <span className="text-sm font-medium">{tr.windowColorTheme}</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -422,13 +422,13 @@ export function SettingsPage() {
                       className={clsx(
                         'flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors',
                         isLightPreset
-                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-zinc-900'
-                          : 'border-transparent bg-[#F4F6F9] text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                          ? 'border-blue-200 bg-blue-50 font-bold text-zinc-900'
+                          : 'border-transparent bg-slate-100 text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
                       )}
                     >
                       <span
                         className={clsx(
-                          'h-4 w-4 rounded-full bg-[#F8F9FB]',
+                          'h-4 w-4 rounded-full bg-slate-50',
                           isLightPreset ? 'ring-2 ring-blue-600' : 'border border-slate-300',
                         )}
                       />
@@ -446,13 +446,13 @@ export function SettingsPage() {
                       className={clsx(
                         'flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors',
                         isDarkPreset
-                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-zinc-900 dark:border-blue-800 dark:bg-blue-950/60 dark:text-slate-100'
-                          : 'border-transparent bg-[#F4F6F9] text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                          ? 'border-blue-200 bg-blue-50 font-bold text-zinc-900 dark:border-blue-800 dark:bg-blue-950/60 dark:text-slate-100'
+                          : 'border-transparent bg-slate-100 text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
                       )}
                     >
                       <span
                         className={clsx(
-                          'h-4 w-4 rounded-full bg-[#1E222A]',
+                          'h-4 w-4 rounded-full bg-slate-800',
                           isDarkPreset ? 'ring-2 ring-blue-600' : 'border border-slate-500',
                         )}
                       />
@@ -470,20 +470,20 @@ export function SettingsPage() {
                       className={clsx(
                         'flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs transition-colors',
                         isWarmPreset
-                          ? 'border-[#BFDBFE] bg-[#EFF6FF] font-bold text-zinc-900'
-                          : 'border-transparent bg-[#F4F6F9] text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                          ? 'border-blue-200 bg-blue-50 font-bold text-zinc-900'
+                          : 'border-transparent bg-slate-100 text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
                       )}
                     >
                       <span
                         className={clsx(
-                          'h-4 w-4 rounded-full bg-[#F3EFE6]',
-                          isWarmPreset ? 'ring-2 ring-blue-600' : 'border border-[#D6CFC2]',
+                          'h-4 w-4 rounded-full bg-stone-100',
+                          isWarmPreset ? 'ring-2 ring-blue-600' : 'border border-stone-300',
                         )}
                       />
                       {tr.themeWarm}
                     </button>
 
-                    <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F4F6F9] px-2.5 py-1 text-xs text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300">
+                    <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-zinc-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300">
                       <input
                         type="color"
                         value={cfg.ui.window_color || '#F8F9FB'}
@@ -506,7 +506,7 @@ export function SettingsPage() {
 
                 {/* Font & Size */}
                 <div className="flex items-center justify-between gap-3 px-5 py-3">
-                  <span className="text-[13px] font-medium">{tr.fontLabel}</span>
+                  <span className="text-sm font-medium">{tr.fontLabel}</span>
                   <div className="flex items-center gap-2">
                     <AppSelect
                       ariaLabel={tr.fontLabel}
@@ -520,7 +520,7 @@ export function SettingsPage() {
                       }
                     />
 
-                    <div className="flex items-center rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
+                    <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
                       <button
                         type="button"
                         onClick={() =>
@@ -560,7 +560,7 @@ export function SettingsPage() {
 
                 {/* Language */}
                 <div className="flex items-center justify-between gap-3 px-5 py-3">
-                  <span className="text-[13px] font-medium">{tr.languageLabel}</span>
+                  <span className="text-sm font-medium">{tr.languageLabel}</span>
                   <AppSelect
                     ariaLabel={tr.languageLabel}
                     value={cfg.ui.language}
@@ -581,10 +581,10 @@ export function SettingsPage() {
 
             {/* Group 2: Services, Ports & Local Components (downloads fused inline!) */}
             <section className="space-y-1.5">
-              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+              <div className="px-1 text-xs font-bold text-slate-400 dark:text-slate-400">
                 {tr.groupServices}
               </div>
-              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
                 {/* MCP HTTP Server */}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div className="flex items-center gap-2.5">
@@ -595,8 +595,8 @@ export function SettingsPage() {
                       )}
                     />
                     <div>
-                      <div className="text-[13px] font-bold">{tr.mcpHttpService}</div>
-                      <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                      <div className="text-sm font-bold">{tr.mcpHttpService}</div>
+                      <div className="text-xs text-slate-400 dark:text-slate-400">
                         {mcpStatus?.running ? tr.mcpRunning : mcpStatus?.message || tr.mcpStopped}
                       </div>
                     </div>
@@ -610,7 +610,7 @@ export function SettingsPage() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') void handleMcpPortBlur();
                       }}
-                      className="w-18 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1 text-center font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                      className="w-20 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-center font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                     />
                     <ToggleSwitch
                       checked={Boolean(mcpStatus?.running)}
@@ -623,8 +623,8 @@ export function SettingsPage() {
                 {/* Model provider switcher: Local small model vs Cloud LLM */}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div>
-                    <div className="text-[13px] font-medium">{tr.llmProviderLabel}</div>
-                    <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                    <div className="text-sm font-medium">{tr.llmProviderLabel}</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-400">
                       {tr.llmProviderHint}
                     </div>
                   </div>
@@ -634,17 +634,17 @@ export function SettingsPage() {
                       void handleSwitchLlmProvider(provider)
                     }
                     aria-label={tr.llmProviderLabel}
-                    className="inline-flex rounded-[8px] border border-[#E4E7EC] bg-[#F4F6F9] p-0.5 dark:border-slate-700 dark:bg-slate-800"
+                    className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800"
                   >
                     <Radio
                       value="local"
-                      className="cursor-pointer rounded-[6px] px-3 py-1 text-xs text-zinc-600 transition-colors hover:text-zinc-900 focus:outline-none data-checked:bg-white data-checked:font-semibold data-checked:text-zinc-900 data-checked:shadow-xs dark:text-slate-400 dark:hover:text-slate-200 dark:data-checked:bg-slate-700 dark:data-checked:text-slate-100"
+                      className="cursor-pointer rounded-md px-3 py-1 text-xs text-zinc-600 transition-colors hover:text-zinc-900 focus:outline-none data-checked:bg-white data-checked:font-semibold data-checked:text-zinc-900 data-checked:shadow-xs dark:text-slate-400 dark:hover:text-slate-200 dark:data-checked:bg-slate-700 dark:data-checked:text-slate-100"
                     >
                       {tr.llmProviderLocal}
                     </Radio>
                     <Radio
                       value="cloud"
-                      className="cursor-pointer rounded-[6px] px-3 py-1 text-xs text-zinc-600 transition-colors hover:text-zinc-900 focus:outline-none data-checked:bg-white data-checked:font-semibold data-checked:text-zinc-900 data-checked:shadow-xs dark:text-slate-400 dark:hover:text-slate-200 dark:data-checked:bg-slate-700 dark:data-checked:text-slate-100"
+                      className="cursor-pointer rounded-md px-3 py-1 text-xs text-zinc-600 transition-colors hover:text-zinc-900 focus:outline-none data-checked:bg-white data-checked:font-semibold data-checked:text-zinc-900 data-checked:shadow-xs dark:text-slate-400 dark:hover:text-slate-200 dark:data-checked:bg-slate-700 dark:data-checked:text-slate-100"
                     >
                       {tr.llmProviderCloud}
                     </Radio>
@@ -666,8 +666,8 @@ export function SettingsPage() {
                           )}
                         />
                         <div>
-                          <div className="text-[13px] font-bold">{tr.cloudLlmTitle}</div>
-                          <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                          <div className="text-sm font-bold">{tr.cloudLlmTitle}</div>
+                          <div className="text-xs text-slate-400 dark:text-slate-400">
                             {!cfg.llm.enabled
                               ? tr.cloudLlmStopped
                               : remoteBaseUrlInput.trim()
@@ -682,7 +682,7 @@ export function SettingsPage() {
                           type="button"
                           disabled={testBusy || !remoteBaseUrlInput.trim()}
                           onClick={() => void handleTestLlm()}
-                          className="rounded-[7px] border border-[#D4D8DF] bg-white px-3 py-1 text-xs text-zinc-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs text-zinc-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                         >
                           {testBusy ? '…' : tr.testConnection}
                         </button>
@@ -695,7 +695,7 @@ export function SettingsPage() {
 
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       <label className="space-y-1 sm:col-span-2">
-                        <span className="block text-[11px] font-medium text-zinc-600 dark:text-slate-400">
+                        <span className="block text-xs font-medium text-zinc-600 dark:text-slate-400">
                           {tr.cloudBaseUrl}
                         </span>
                         <input
@@ -707,12 +707,12 @@ export function SettingsPage() {
                             if (e.key === 'Enter') void commitCloudFields();
                           }}
                           placeholder={tr.cloudBaseUrlPlaceholder}
-                          className="w-full rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                          className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                         />
                       </label>
 
                       <label className="space-y-1">
-                        <span className="block text-[11px] font-medium text-zinc-600 dark:text-slate-400">
+                        <span className="block text-xs font-medium text-zinc-600 dark:text-slate-400">
                           {tr.cloudApiKey}
                         </span>
                         <div className="relative">
@@ -725,7 +725,7 @@ export function SettingsPage() {
                               if (e.key === 'Enter') void commitCloudFields();
                             }}
                             placeholder={tr.cloudApiKeyPlaceholder}
-                            className="w-full rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] py-1.5 pl-3 pr-8 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                            className="w-full rounded-lg border border-slate-300 bg-slate-50 py-1.5 pl-3 pr-8 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                           />
                           <button
                             type="button"
@@ -744,7 +744,7 @@ export function SettingsPage() {
                       </label>
 
                       <label className="space-y-1">
-                        <span className="block text-[11px] font-medium text-zinc-600 dark:text-slate-400">
+                        <span className="block text-xs font-medium text-zinc-600 dark:text-slate-400">
                           {tr.cloudModel}
                         </span>
                         <input
@@ -756,7 +756,7 @@ export function SettingsPage() {
                             if (e.key === 'Enter') void commitCloudFields();
                           }}
                           placeholder={tr.cloudModelPlaceholder}
-                          className="w-full rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                          className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                         />
                       </label>
                     </div>
@@ -767,7 +767,7 @@ export function SettingsPage() {
                       </div>
                     )}
                     {testReply && (
-                      <div className="rounded-lg bg-[#F4F6F9] px-3 py-2 text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-300">
+                      <div className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-300">
                         {testReply}
                       </div>
                     )}
@@ -776,11 +776,11 @@ export function SettingsPage() {
                   <>
                     {/* llama.cpp component row (fused download / progress / installed) */}
                 {downloadingLlama && download ? (
-                  <div className="space-y-2 bg-[#F0F7FF] px-5 py-3.5 dark:bg-blue-950/40">
+                  <div className="space-y-2 bg-blue-50 px-5 py-3.5 dark:bg-blue-950/40">
                     <div className="flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-2.5">
                         <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-                        <span className="font-bold text-[#1E3A8A] dark:text-blue-200">
+                        <span className="font-bold text-blue-900 dark:text-blue-200">
                           {download.label} ·{' '}
                           {download.status === 'extracting'
                             ? tr.modelExtracting
@@ -788,7 +788,7 @@ export function SettingsPage() {
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[11px] text-blue-600 dark:text-blue-300">
+                        <span className="font-mono text-xs text-blue-600 dark:text-blue-300">
                           {download.total > 0
                             ? `${formatMb(download.received)} / ${formatMb(download.total)}`
                             : formatMb(download.received)}
@@ -802,7 +802,7 @@ export function SettingsPage() {
                         </button>
                       </div>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DBEAFE] dark:bg-blue-900">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900">
                       <div
                         className="h-full rounded-full bg-blue-600 transition-all duration-200"
                         style={{
@@ -821,10 +821,10 @@ export function SettingsPage() {
                         )}
                       />
                       <div>
-                        <div className="text-[13px] font-bold">
+                        <div className="text-sm font-bold">
                           {assets?.recommendedLlamaLabel || 'llama.cpp'}
                         </div>
-                        <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                        <div className="text-xs text-slate-400 dark:text-slate-400">
                           {assets?.llamaInstalled
                             ? llmStatus.version || tr.modelInstalled
                             : assets?.detectedPlatform
@@ -835,7 +835,7 @@ export function SettingsPage() {
                     </div>
 
                     {assets?.llamaInstalled ? (
-                      <span className="rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                         {tr.modelInstalled}
                       </span>
                     ) : (
@@ -843,7 +843,7 @@ export function SettingsPage() {
                         type="button"
                         disabled={dlBusy || isDownloading}
                         onClick={() => void handleDownloadAssets()}
-                        className="rounded-[7px] bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                       >
                         {tr.download}
                       </button>
@@ -853,11 +853,11 @@ export function SettingsPage() {
 
                 {/* MiniCPM5-2B model row (fused download / progress / ready + test) */}
                 {downloadingModel && download ? (
-                  <div className="space-y-2 bg-[#F0F7FF] px-5 py-3.5 dark:bg-blue-950/40">
+                  <div className="space-y-2 bg-blue-50 px-5 py-3.5 dark:bg-blue-950/40">
                     <div className="flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-2.5">
                         <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-                        <span className="font-bold text-[#1E3A8A] dark:text-blue-200">
+                        <span className="font-bold text-blue-900 dark:text-blue-200">
                           {download.label} ·{' '}
                           {download.status === 'extracting'
                             ? tr.modelExtracting
@@ -865,7 +865,7 @@ export function SettingsPage() {
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[11px] text-blue-600 dark:text-blue-300">
+                        <span className="font-mono text-xs text-blue-600 dark:text-blue-300">
                           {download.total > 0
                             ? `${formatMb(download.received)} / ${formatMb(download.total)}`
                             : formatMb(download.received)}
@@ -879,7 +879,7 @@ export function SettingsPage() {
                         </button>
                       </div>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DBEAFE] dark:bg-blue-900">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900">
                       <div
                         className="h-full rounded-full bg-blue-600 transition-all duration-200"
                         style={{
@@ -907,10 +907,10 @@ export function SettingsPage() {
                           )}
                         />
                         <div>
-                          <div className="text-[13px] font-bold">
+                          <div className="text-sm font-bold">
                             MiniCPM5-2B · {tr.port} {cfg.llm.port === 0 ? tr.portAuto : cfg.llm.port}
                           </div>
-                          <div className="text-[11px] text-[#8B929E] dark:text-slate-400">
+                          <div className="text-xs text-slate-400 dark:text-slate-400">
                             {assets?.modelInstalled
                               ? llmStatus.state === 'ready'
                                 ? `${tr.modelRunning}${llmStatus.baseUrl ? ` · ${llmStatus.baseUrl}` : ''}`
@@ -934,7 +934,7 @@ export function SettingsPage() {
                               type="button"
                               disabled={dlBusy || isDownloading}
                               onClick={() => void handleDownloadAssets()}
-                              className="rounded-[7px] bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                              className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                             >
                               {tr.downloadAndStart}
                             </button>
@@ -946,13 +946,13 @@ export function SettingsPage() {
                               onChange={(e) => setLlmPortInput(e.target.value)}
                               onBlur={() => void handleLlmPortBlur()}
                               title={tr.portAuto}
-                              className="w-16 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2 py-1 text-center font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                              className="w-16 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-center font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                             />
                             <button
                               type="button"
                               disabled={testBusy || llmStatus.state !== 'ready'}
                               onClick={() => void handleTestLlm()}
-                              className="rounded-[7px] border border-[#D4D8DF] bg-white px-3 py-1 text-xs text-zinc-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs text-zinc-800 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                             >
                               {testBusy ? '…' : tr.testConnection}
                             </button>
@@ -972,7 +972,7 @@ export function SettingsPage() {
                       </div>
                     )}
                     {testReply && (
-                      <div className="rounded-lg bg-[#F4F6F9] px-3 py-2 text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-300">
+                      <div className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-zinc-700 dark:bg-slate-800 dark:text-slate-300">
                         {testReply}
                       </div>
                     )}
@@ -984,7 +984,7 @@ export function SettingsPage() {
                 {/* Vision & 3D rendering settings for Explore Agent */}
                 <div className="space-y-2.5 px-5 py-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium">{tr.exploreSettingsTitle}</span>
+                    <span className="text-sm font-medium">{tr.exploreSettingsTitle}</span>
                     <AppSelect
                       ariaLabel={tr.exploreSettingsTitle}
                       value={cfg.llm.vision_mode ?? 'auto'}
@@ -1006,7 +1006,7 @@ export function SettingsPage() {
                         onChange={(e) => setVisionBaseUrlInput(e.target.value)}
                         onBlur={() => void commitExploreFields()}
                         placeholder={tr.visionBaseUrl}
-                        className="rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                       />
                       <input
                         type="password"
@@ -1014,7 +1014,7 @@ export function SettingsPage() {
                         onChange={(e) => setVisionApiKeyInput(e.target.value)}
                         onBlur={() => void commitExploreFields()}
                         placeholder={tr.visionApiKey}
-                        className="rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                       />
                       <input
                         type="text"
@@ -1022,7 +1022,7 @@ export function SettingsPage() {
                         onChange={(e) => setVisionModelInput(e.target.value)}
                         onBlur={() => void commitExploreFields()}
                         placeholder={tr.visionModel}
-                        className="rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                       />
                     </div>
                   )}
@@ -1036,12 +1036,12 @@ export function SettingsPage() {
                         onBlur={() => void commitExploreFields()}
                         placeholder={tr.mmprojPathPlaceholder}
                         title={tr.mmprojPathLabel}
-                        className="min-w-0 flex-1 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                       />
                       <button
                         type="button"
                         onClick={() => void handlePickMmproj()}
-                        className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1.5 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >
                         {tr.browseFile}
                       </button>
@@ -1054,12 +1054,12 @@ export function SettingsPage() {
                         onBlur={() => void commitExploreFields()}
                         placeholder={tr.blenderPathPlaceholder}
                         title={tr.blenderPathLabel}
-                        className="min-w-0 flex-1 rounded-[7px] border border-[#D4D8DF] bg-[#F8F9FB] px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800"
                       />
                       <button
                         type="button"
                         onClick={() => void handlePickBlenderExe()}
-                        className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1.5 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >
                         {tr.browseFile}
                       </button>
@@ -1071,14 +1071,14 @@ export function SettingsPage() {
 
             {/* Group 3: MCP Setup & Storage */}
             <section className="space-y-1.5">
-              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+              <div className="px-1 text-xs font-bold text-slate-400 dark:text-slate-400">
                 {tr.groupMcpStorage}
               </div>
-              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div>
-                    <div className="text-[13px] font-medium">{tr.httpEndpoint}</div>
-                    <div className="font-mono text-[11px] text-[#8B929E] dark:text-slate-400">
+                    <div className="text-sm font-medium">{tr.httpEndpoint}</div>
+                    <div className="font-mono text-xs text-slate-400 dark:text-slate-400">
                       {httpUrl}
                     </div>
                   </div>
@@ -1086,7 +1086,7 @@ export function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => copy('http', httpUrl)}
-                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
                       {copiedKey === 'http' ? tr.copied : tr.copyEndpoint}
                     </button>
@@ -1094,7 +1094,7 @@ export function SettingsPage() {
                       type="button"
                       disabled={!snippets}
                       onClick={() => snippets && copy('rules', snippets.agentRules)}
-                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
                       {copiedKey === 'rules' ? tr.copied : tr.copyRules}
                     </button>
@@ -1105,7 +1105,7 @@ export function SettingsPage() {
                         snippets &&
                         copy('cli', `${snippets.claudeCode}\n\n${snippets.codex}\n\n${snippets.json}`)
                       }
-                      className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
                       {copiedKey === 'cli' ? tr.copied : tr.copyCliConfig}
                     </button>
@@ -1115,15 +1115,15 @@ export function SettingsPage() {
                 {info && (
                   <div className="flex items-center justify-between gap-3 px-5 py-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-medium">{tr.dataDir}</div>
-                      <div className="truncate font-mono text-[11px] text-[#8B929E] dark:text-slate-400">
+                      <div className="text-sm font-medium">{tr.dataDir}</div>
+                      <div className="truncate font-mono text-xs text-slate-400 dark:text-slate-400">
                         {info.home}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => void api.revealPath(info.home)}
-                      className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     >
                       {tr.openDir}
                     </button>
@@ -1131,7 +1131,7 @@ export function SettingsPage() {
                 )}
 
                 <div className="flex items-center justify-between gap-3 px-5 py-3">
-                  <span className="text-[13px] font-medium">{tr.newRepoStorage}</span>
+                  <span className="text-sm font-medium">{tr.newRepoStorage}</span>
                   <AppSelect
                     ariaLabel={tr.newRepoStorage}
                     value={cfg.repo_defaults.new_repo_storage}
@@ -1155,13 +1155,13 @@ export function SettingsPage() {
 
             {/* Group 4: Relation Index */}
             <section className="space-y-1.5">
-              <div className="px-1 text-xs font-bold text-[#8B929E] dark:text-slate-400">
+              <div className="px-1 text-xs font-bold text-slate-400 dark:text-slate-400">
                 {tr.groupIndex}
               </div>
-              <div className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[12px] border border-[#E4E7EC] bg-white shadow-[0_2px_6px_rgba(15,23,42,0.025)] dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-[13px] font-medium">
+                    <div className="flex items-center gap-2 text-sm font-medium">
                       <span
                         className={clsx(
                           'inline-block h-2 w-2 rounded-full',
@@ -1170,7 +1170,7 @@ export function SettingsPage() {
                       />
                       <span>{tr.indexDbLabel}</span>
                       {indexStatus && (
-                        <span className="font-mono text-[11px] font-normal text-[#8B929E] dark:text-slate-400">
+                        <span className="font-mono text-xs font-normal text-slate-400 dark:text-slate-400">
                           v{indexStatus.schemaVersion} ·{' '}
                           {indexStatus.dbSizeBytes >= 1024 * 1024
                             ? `${(indexStatus.dbSizeBytes / 1024 / 1024).toFixed(1)} MB`
@@ -1178,7 +1178,7 @@ export function SettingsPage() {
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 truncate font-mono text-[11px] text-[#8B929E] dark:text-slate-400">
+                    <div className="mt-0.5 truncate font-mono text-xs text-slate-400 dark:text-slate-400">
                       {indexStatus?.available
                         ? tr.indexStats
                             .replace('{docs}', String(indexStatus.docs))
@@ -1193,7 +1193,7 @@ export function SettingsPage() {
                       setIndexBusy(true);
                       void api.rebuildIndex().catch(() => setIndexBusy(false));
                     }}
-                    className="shrink-0 rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-3 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     {tr.indexRebuildAll}
                   </button>
@@ -1218,7 +1218,7 @@ export function SettingsPage() {
                         className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5"
                       >
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 text-[13px] font-medium">
+                          <div className="flex items-center gap-2 text-sm font-medium">
                             <span
                               className={clsx(
                                 'inline-block h-1.5 w-1.5 rounded-full',
@@ -1232,11 +1232,11 @@ export function SettingsPage() {
                               )}
                             />
                             <span className="font-mono text-xs">{r.repoId}</span>
-                            <span className="text-[11px] font-normal text-[#8B929E] dark:text-slate-400">
+                            <span className="text-xs font-normal text-slate-400 dark:text-slate-400">
                               {statusLabel}
                             </span>
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[#8B929E] dark:text-slate-400">
+                          <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-400">
                             {r.error
                               ? r.error
                               : tr.indexRepoStats
@@ -1248,14 +1248,14 @@ export function SettingsPage() {
                           <button
                             type="button"
                             onClick={() => void api.openContextaignore(r.repoId)}
-                            className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           >
                             {tr.indexIgnoreFile}
                           </button>
                           <button
                             type="button"
                             onClick={() => void api.rebuildIndex(r.repoId)}
-                            className="rounded-[7px] border border-[#E4E7EC] bg-[#F8F9FB] px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-zinc-700 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           >
                             {tr.indexRebuildRepo}
                           </button>
@@ -1264,7 +1264,7 @@ export function SettingsPage() {
                     );
                   })
                 ) : (
-                  <div className="px-5 py-3 text-xs text-[#8B929E] dark:text-slate-400">
+                  <div className="px-5 py-3 text-xs text-slate-400 dark:text-slate-400">
                     {tr.indexNoRepos}
                   </div>
                 )}

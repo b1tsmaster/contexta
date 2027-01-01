@@ -57,7 +57,7 @@ export function LocalModelBanner() {
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{download.label}</span>
-                <span className="font-mono text-[11px] opacity-80">
+                <span className="font-mono text-xs opacity-80">
                   {download.status === 'extracting'
                     ? '解压中...'
                     : download.total > 0
@@ -78,11 +78,11 @@ export function LocalModelBanner() {
                 <span className="font-semibold">检测到本地小模型组件尚未安装：</span>
                 <span>{missingLabels.join('、')}</span>
               </div>
-              <div className="text-[11px] opacity-75">
+              <div className="text-xs opacity-75">
                 将下载至安装目录：<code className="font-mono">{assets.installDir}</code>
               </div>
               {(err || download?.status === 'error') && (
-                <div className="text-[11px] text-red-600 dark:text-red-400">
+                <div className="text-xs text-red-600 dark:text-red-400">
                   {err || download?.message}
                 </div>
               )}

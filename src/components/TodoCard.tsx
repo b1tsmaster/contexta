@@ -45,7 +45,7 @@ export function TodoCard({ todo, onOpenUri, onResolved }: TodoCardProps) {
             来源：{todo.createdBy} · {todo.created.slice(0, 19).replace('T', ' ')}
           </p>
         </div>
-        <span className="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+        <span className="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
           {todo.type === 'foundation_proposal'
             ? '通用知识提议'
             : todo.type === 'repo_init_review'

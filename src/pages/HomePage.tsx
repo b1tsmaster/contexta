@@ -186,7 +186,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => void handleAddRepo()}
                 disabled={addingRepo}
-                className="flex shrink-0 items-center gap-1 rounded-[10px] border border-[#E4E7EC] bg-white px-3 py-1.5 text-[13px] font-bold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <PlusIcon className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                 <span>{tr.addRepo}</span>
@@ -209,9 +209,9 @@ export function HomePage() {
               onClick={() => navigate('/settings')}
               title={tr.settings}
               aria-label={tr.settings}
-              className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-transparent text-zinc-600 transition-colors hover:bg-black/6 hover:text-zinc-900 active:scale-95 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-zinc-600 transition-colors hover:bg-black/6 hover:text-zinc-900 active:scale-95 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
             >
-              <Cog6ToothIcon className="h-4.75 w-4.75" strokeWidth={1.6} aria-hidden="true" />
+              <Cog6ToothIcon className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
             </button>
           </>
         }
@@ -226,18 +226,18 @@ export function HomePage() {
           />
         ) : isEmptyProject ? (
           <div className="flex flex-1 items-center justify-center">
-            <div className="flex w-full max-w-130 flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[#CBD5E1] bg-[#F3F5F8]/80 px-8 py-14 text-center dark:border-slate-700 dark:bg-slate-900/50">
-              <div className="text-[15px] font-bold text-zinc-700 dark:text-slate-200">
+            <div className="flex w-full max-w-lg flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-100/80 px-8 py-14 text-center dark:border-slate-700 dark:bg-slate-900/50">
+              <div className="text-base font-bold text-zinc-700 dark:text-slate-200">
                 {tr.emptyProjectTitle}
               </div>
-              <div className="text-[13px] text-zinc-500 dark:text-slate-400">
+              <div className="text-sm text-zinc-500 dark:text-slate-400">
                 {tr.emptyProjectSub}
               </div>
               <button
                 type="button"
                 onClick={() => void handleAddRepo()}
                 disabled={addingRepo}
-                className="mt-2 flex items-center gap-1.5 rounded-[10px] bg-blue-600 px-4 py-2 text-[13px] font-bold text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+                className="mt-2 flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-95 disabled:opacity-50"
               >
                 <PlusIcon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                 <span>{tr.addFirstRepo}</span>

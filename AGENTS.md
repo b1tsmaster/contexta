@@ -484,3 +484,8 @@ flowchart TD
    - 选择器：`AppSelect`（基于 `Listbox`，已配置 `anchor` 浮层定位避免被 `overflow-hidden` 卡片裁剪，见 [AppSelect.tsx](src/components/ui/AppSelect.tsx)）
    - 开关与单选组：`ToggleSwitch`（基于 `Switch`，见 [ToggleSwitch.tsx](src/components/ui/ToggleSwitch.tsx)）、`RadioGroup` / `Radio`（如 [SettingsPage.tsx](src/pages/SettingsPage.tsx)），以及按需使用的 `Combobox`、`Disclosure`、`Tabs`
    - **Tauri 拖拽区兼容约定**：非模态的 `Menu` / `Popover` 建议设置 `modal={false}` 并配合 [OutsidePointerDismiss](src/components/ui/OutsidePointerDismiss.tsx)（捕获阶段监听 `pointerdown`），确保点击 `TitleBar` 的 `data-tauri-drag-region` 区域时也能立即关闭浮层。
+9. **前端优先使用 Tailwind CSS 预定义类名**：编写样式时统一使用 Tailwind CSS 预定义设计 token，禁止使用 `max-w-[740px]`、`text-[13px]`、`rounded-[12px]`、`border-[#E4E7EC]`、`shadow-[...]` 等方括号任意值（arbitrary values）及非常规数字刻度（如 `max-w-185`、`h-4.75`）：
+   - 容器与最大宽度：优先使用语义化预设档位（`max-w-xs` ~ `max-w-4xl`、`w-md`、`w-56`、`w-72`、`w-3/5` 等）与标准间距/尺寸刻度（`0.5`、`1`、`2`、`3`、`4`、`5`、`6`、`8`、`9`、`10`、`12`、`16`、`20`、`24`、`64` 等）。
+   - 排版、圆角与阴影：字号使用 `text-xs` / `text-sm` / `text-base` / `text-lg`，圆角使用 `rounded-sm` / `rounded-md` / `rounded-lg` / `rounded-xl` / `rounded-2xl` / `rounded-full`，阴影与模糊使用 `shadow-xs` / `shadow-sm` / `shadow-md` / `shadow-xl` / `shadow-2xl` 与 `backdrop-blur-xs` / `backdrop-blur-sm`。
+   - 颜色与透明度：使用 Tailwind 标准色板（`slate-*`、`zinc-*`、`blue-*`、`amber-*`、`emerald-*`、`red-*` 等）及内置透明度修饰符（如 `bg-black/5`、`hover:bg-white/8`）。
+   - 动态值与 CSS 变量：引用 CSS 变量使用 Tailwind v4 括号简写（如 `min-w-(--button-width)`、`border-(--ctx-window-bg)`）；仅在确实无法用预定义类名表达的动态计算场景（如 Treemap 绝对定位坐标、动态列数 `gridTemplateColumns`）使用内联 `style`。

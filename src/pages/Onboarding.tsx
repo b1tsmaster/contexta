@@ -95,7 +95,7 @@ export function Onboarding() {
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">接入 AI Agent（可选）</h2>
             <p className="text-xs text-slate-500">稍后也可以在「设置 → MCP 接入」中随时查看和复制。</p>
-            <pre className="overflow-x-auto rounded bg-slate-950 p-3 font-mono text-[11px] text-slate-200">
+            <pre className="overflow-x-auto rounded bg-slate-950 p-3 font-mono text-xs text-slate-200">
               {snippets.claudeCode}
             </pre>
             <div className="flex justify-between pt-2">
