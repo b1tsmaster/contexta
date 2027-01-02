@@ -16,6 +16,7 @@ import { useTodosStore } from '../store/todos';
 import { FOUNDATION_KEY, useUiStore } from '../store/ui';
 import { ProjectSwitcher } from '../components/ProjectSwitcher';
 import { TodoBell } from '../components/TodoBell';
+import { UpdateButton } from '../components/UpdateButton';
 import { TitleBar } from '../components/TitleBar';
 import { TreemapBlockCard } from '../components/home/TreemapBlockCard';
 import { FoundationSplitView } from '../components/home/FoundationSplitView';
@@ -196,6 +197,8 @@ export function HomePage() {
         }
         right={
           <>
+            <UpdateButton />
+
             <TodoBell
               todos={todos}
               onChanged={() => {

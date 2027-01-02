@@ -1270,6 +1270,12 @@ export function SettingsPage() {
                 )}
               </div>
             </section>
+
+            {info?.version && (
+              <div className="pt-2 text-center text-xs text-slate-400 dark:text-slate-500">
+                Contexta v{info.version}
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -195,6 +195,11 @@ const zh = {
   indexStatusError: '出错',
   indexRepoStats: '{files} 文件 · {symbols} 符号',
   indexNoRepos: '尚未注册任何仓库',
+  updateNow: '更新',
+  updateRestarting: '重启中…',
+  updateMajorTitle: '重大版本 v{version} 已下载完成，点击立即重启更新',
+  updateMinorTitle: '新版本 v{version} 已下载完成，点击立即重启更新',
+  updateFailed: '重启更新失败',
 };
 
 const en: typeof zh = {
@@ -392,6 +397,11 @@ const en: typeof zh = {
   indexStatusError: 'Error',
   indexRepoStats: '{files} files · {symbols} symbols',
   indexNoRepos: 'No repositories registered yet',
+  updateNow: 'Update now',
+  updateRestarting: 'Restarting…',
+  updateMajorTitle: 'Major update v{version} is ready. Click to restart and update',
+  updateMinorTitle: 'Update v{version} is ready. Click to restart and update',
+  updateFailed: 'Failed to install update',
 };
 
 export function t(lang?: string): typeof zh {

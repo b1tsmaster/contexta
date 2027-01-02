@@ -5,6 +5,7 @@ import { useProjectsStore } from './store/projects';
 import { useExploreStore } from './store/explore';
 import { useLlmStore } from './store/llm';
 import { useUiStore } from './store/ui';
+import { useUpdaterStore } from './store/updater';
 import { UpdateModal } from './components/UpdateModal';
 import { CommandPalette } from './components/CommandPalette';
 import { HomePage } from './pages/HomePage';
@@ -24,6 +25,8 @@ function AppShell() {
   const refreshLlm = useLlmStore((s) => s.refresh);
   const refreshAssets = useLlmStore((s) => s.refreshAssets);
   const loadConfig = useUiStore((s) => s.loadConfig);
+  const setUpdaterInfo = useUpdaterStore((s) => s.setInfo);
+  const refreshUpdater = useUpdaterStore((s) => s.refresh);
 
   useEffect(() => {
     void refreshProjects();
@@ -31,6 +34,7 @@ function AppShell() {
     void refreshLlm();
     void refreshAssets();
     void loadConfig();
+    void refreshUpdater();
 
     let unlisten: (() => void) | undefined;
     void subscribeEvents({
@@ -58,6 +62,12 @@ function AppShell() {
       onExploreEvent: (ev) => {
         pushExploreEvent(ev);
       },
+      onUpdaterStatus: (info) => {
+        setUpdaterInfo(info);
+      },
+      onUpdaterReady: (info) => {
+        setUpdaterInfo(info);
+      },
     }).then((fn) => {
       unlisten = fn;
     });
@@ -73,6 +83,8 @@ function AppShell() {
     setLlmStatus,
     setDownload,
     setRepoProgress,
+    setUpdaterInfo,
+    refreshUpdater,
   ]);
 
   return (
